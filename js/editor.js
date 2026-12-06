@@ -1,5 +1,6 @@
 const EditorManager = {
   isEditing: false,
+  previewTimer: null,
 
   init() {
     const self = this;
@@ -7,6 +8,8 @@ const EditorManager = {
     const saveBtn = document.getElementById('save-btn');
     const cancelBtn = document.getElementById('cancel-btn');
     const editorEl = document.getElementById('code-editor');
+    const previewToggleBtn = document.getElementById('preview-toggle-btn');
+    const previewCollapseBtn = document.getElementById('preview-collapse-btn');
 
     if (editBtn) {
       editBtn.onclick = function () {
@@ -26,7 +29,30 @@ const EditorManager = {
       };
     }
 
+    if (previewToggleBtn) {
+      previewToggleBtn.onclick = function () {
+        self.setPreviewCollapsed(false);
+      };
+    }
+
+    if (previewCollapseBtn) {
+      previewCollapseBtn.onclick = function () {
+        self.setPreviewCollapsed(true);
+      };
+    }
+
     if (editorEl) {
+      // Live preview update as you type (debounced 250ms)
+      editorEl.addEventListener('input', function () {
+        const panel = document.getElementById('live-preview-panel');
+        if (!panel || panel.classList.contains('collapsed')) return;
+
+        clearTimeout(self.previewTimer);
+        self.previewTimer = setTimeout(function () {
+          self.updateLivePreview();
+        }, 250);
+      });
+
       editorEl.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
           e.preventDefault();
@@ -41,6 +67,28 @@ const EditorManager = {
         }
       });
     }
+  },
+
+  setPreviewCollapsed(isCollapsed) {
+    const panel = document.getElementById('live-preview-panel');
+    if (!panel) return;
+
+    panel.classList.toggle('collapsed', isCollapsed);
+    if (!isCollapsed) {
+      this.updateLivePreview();
+    }
+  },
+
+  updateLivePreview() {
+    if (!TemplateManager.activeFile) return;
+    const editorEl = document.getElementById('code-editor');
+    if (!editorEl) return;
+
+    TemplateManager.renderContentToFrame(
+      TemplateManager.activeFile.name,
+      editorEl.value,
+      'live-preview-frame'
+    );
   },
 
   enterEditMode() {
@@ -59,6 +107,9 @@ const EditorManager = {
     codeEditor.value = TemplateManager.currentRawContent;
     viewerFrame.style.display = 'none';
     editorContainer.style.display = 'flex';
+
+    // Always start with right preview panel collapsed
+    this.setPreviewCollapsed(true);
 
     if (newFileBtn) newFileBtn.style.display = 'none';
     if (editBtn) editBtn.style.display = 'none';
@@ -91,7 +142,8 @@ const EditorManager = {
     if (rerenderFromCache && TemplateManager.activeFile) {
       TemplateManager.renderContentToFrame(
         TemplateManager.activeFile.name,
-        TemplateManager.currentRawContent
+        TemplateManager.currentRawContent,
+        'viewer-frame'
       );
     }
   },

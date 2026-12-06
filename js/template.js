@@ -45,6 +45,7 @@ const TemplateManager = {
     const fileTabs = document.getElementById('file-tabs');
     const viewerFrame = document.getElementById('viewer-frame');
     const editBtn = document.getElementById('edit-btn');
+    const deleteBtn = document.getElementById('delete-file-btn');
 
     this.activeFolder = folder;
     this.activeFolderId = folder.id;
@@ -63,6 +64,7 @@ const TemplateManager = {
         this.activeFile = null;
         this.activeFileId = null;
         if (editBtn) editBtn.style.display = 'none';
+        if (deleteBtn) deleteBtn.style.display = 'none';
         if (typeof DriveManager !== 'undefined') {
           DriveManager.renderSidebarTree();
         }
@@ -122,9 +124,9 @@ const TemplateManager = {
     this.activeFileId = file.id;
 
     const editBtn = document.getElementById('edit-btn');
-    if (editBtn) {
-      editBtn.style.display = 'inline-block';
-    }
+    const deleteBtn = document.getElementById('delete-file-btn');
+    if (editBtn) editBtn.style.display = 'inline-block';
+    if (deleteBtn) deleteBtn.style.display = 'inline-block';
 
     document.querySelectorAll('.file-tab').forEach(function (t) {
       t.classList.toggle('active', t.dataset.fileId === file.id);
@@ -141,11 +143,12 @@ const TemplateManager = {
     const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media');
     const rawText = await contentRes.text();
     this.currentRawContent = rawText;
-    this.renderContentToFrame(file.name, rawText);
+    this.renderContentToFrame(file.name, rawText, 'viewer-frame');
   },
 
-  renderContentToFrame(fileName, rawText) {
-    const viewerFrame = document.getElementById('viewer-frame');
+  renderContentToFrame(fileName, rawText, targetFrameId) {
+    const viewerFrame = document.getElementById(targetFrameId || 'viewer-frame');
+    if (!viewerFrame) return;
 
     if (fileName.toLowerCase().endsWith('.md')) {
       const renderedHtml = typeof marked !== 'undefined'

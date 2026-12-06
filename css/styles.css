@@ -643,4 +643,120 @@ body:not(.sidebar-is-collapsed) #sidebar-open-btn {
   background: #fee2e2;
   color: #dc2626;
 }
+/* =========================================================
+   SPLIT-SCREEN EDITOR & COLLAPSIBLE RIGHT LIVE PREVIEW
+   ========================================================= */
+.editor-container {
+  flex: 1;
+  width: 100%;
+  height: calc(100vh - 44px);
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.editor-pane {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+}
+
+/* Right Preview Panel */
+.live-preview-panel {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  background: white;
+  border-left: 1px solid #334155;
+  transition: width 0.2s ease, flex 0.2s ease;
+}
+
+/* Collapsed State: Slim vertical strip on the right saying "Preview" + arrow */
+.live-preview-panel.collapsed {
+  width: 36px;
+  flex: 0 0 36px;
+}
+
+.live-preview-panel.collapsed .live-preview-body {
+  display: none;
+}
+
+/* Expanded State: 50/50 split screen */
+.live-preview-panel:not(.collapsed) {
+  flex: 1;
+  min-width: 320px;
+}
+
+.live-preview-panel:not(.collapsed) .preview-toggle-btn {
+  display: none;
+}
+
+.preview-toggle-btn {
+  width: 36px;
+  height: 100%;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: none;
+  border-radius: 0;
+  padding: 0.75rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+
+.preview-toggle-btn:hover {
+  background: #334155;
+  color: white;
+}
+
+.preview-arrow {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.preview-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-preview-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  background: white;
+}
+
+.live-preview-header {
+  height: 36px;
+  padding: 0 0.75rem;
+  background: #f1f5f9;
+  border-bottom: 1px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+  flex-shrink: 0;
+}
+
+#live-preview-frame {
+  flex: 1;
+  width: 100%;
+  border: none;
+  display: block;
+  background: white;
+}
 

@@ -75,12 +75,30 @@
         </div>
       </nav>
 
-      <!-- Live Preview Iframe -->
+      <!-- Live Preview Iframe (View Mode) -->
       <iframe id="viewer-frame" sandbox="allow-scripts"></iframe>
 
-      <!-- Full-Height In-Browser Editor -->
+      <!-- Full-Height In-Browser Editor + Collapsible Right Live Preview (Edit Mode) -->
       <div id="editor-container" class="editor-container" style="display:none;">
-        <textarea id="code-editor" spellcheck="false" placeholder="Write HTML or Markdown here..."></textarea>
+        <div class="editor-pane">
+          <textarea id="code-editor" spellcheck="false" placeholder="Write HTML or Markdown here..."></textarea>
+        </div>
+
+        <!-- Right Side Preview Panel (Collapsed by Default) -->
+        <aside id="live-preview-panel" class="live-preview-panel collapsed">
+          <button id="preview-toggle-btn" class="preview-toggle-btn" type="button" title="Toggle live preview">
+            <span id="preview-toggle-arrow" class="preview-arrow">«</span>
+            <span class="preview-label">Preview</span>
+          </button>
+
+          <div class="live-preview-body">
+            <div class="live-preview-header">
+              <span>Live Preview</span>
+              <button id="preview-collapse-btn" class="icon-btn" type="button" title="Collapse preview">»</button>
+            </div>
+            <iframe id="live-preview-frame" sandbox="allow-scripts"></iframe>
+          </div>
+        </aside>
       </div>
     </div>
   </div>
@@ -136,7 +154,6 @@
   <script src="js/editor.js"></script>
   <script src="js/modals.js"></script>
   <script src="js/main.js"></script>
-
 </body>
 </html>
 
