@@ -42,7 +42,7 @@ const PickerManager = {
     });
   },
 
-  // Opens Google Picker restricted to folders so user selects their workspace folder once
+  // Opens Google Picker using OAuth token + App ID (no developerKey needed)
   async selectWorkspaceFolder() {
     if (!accessToken) {
       throw new Error('Not signed in. Please click "Sign in with Google" first.');
@@ -60,7 +60,6 @@ const PickerManager = {
       const picker = new google.picker.PickerBuilder()
         .setAppId(appId)
         .setOAuthToken(accessToken)
-        .setDeveloperKey(PICKER_API_KEY)
         .setTitle('Select your "ontrack" folder (or any folder) to grant workspace access')
         .addView(folderView)
         .setCallback(function (data) {
