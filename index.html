@@ -56,9 +56,10 @@
         <div class="breadcrumb-right">
           <div id="file-tabs" class="file-tabs"></div>
 
-          <!-- Edit / Save / Cancel Controls -->
+          <!-- New File, Edit, Save & Cancel Controls -->
           <div id="editor-actions" class="editor-actions">
             <span id="save-feedback" class="save-feedback"></span>
+            <button id="new-file-btn" class="action-btn" title="Create a new .md or .html file">+ New</button>
             <button id="edit-btn" class="action-btn" title="Edit current file">Edit</button>
             <button id="save-btn" class="action-btn primary" style="display:none;" title="Save changes to Google Drive (Ctrl+S)">Save</button>
             <button id="cancel-btn" class="action-btn" style="display:none;" title="Discard changes">Cancel</button>
@@ -80,8 +81,31 @@
     </div>
   </div>
 
+  <!-- New File Modal -->
+  <div id="new-file-modal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <h3>Create New Page</h3>
+      <p class="modal-sub">Creating inside <strong id="modal-folder-name">folder</strong></p>
+
+      <label class="modal-label" for="new-file-name">File Name</label>
+      <div class="modal-input-row">
+        <input type="text" id="new-file-name" placeholder="e.g., meeting-notes" autocomplete="off">
+        <select id="new-file-ext">
+          <option value=".md">.md (Markdown)</option>
+          <option value=".html">.html (HTML Page)</option>
+        </select>
+      </div>
+
+      <div class="modal-footer">
+        <button id="modal-cancel-btn" class="action-btn">Cancel</button>
+        <button id="modal-create-btn" class="action-btn primary">Create &amp; Edit</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/drive.js"></script>
   <script src="js/template.js"></script>
+  <script src="js/editor.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
