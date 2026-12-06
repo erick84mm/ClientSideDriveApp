@@ -59,12 +59,18 @@
         <div class="breadcrumb-right">
           <div id="file-tabs" class="file-tabs"></div>
 
-          <!-- New File, Edit, Delete, Save & Cancel Controls -->
+          <!-- New File, Edit, Delete, History, Save & Cancel Controls -->
           <div id="editor-actions" class="editor-actions">
             <span id="save-feedback" class="save-feedback"></span>
             <button id="new-file-btn" class="action-btn" title="Create a new .md or .html file">+ New</button>
             <button id="edit-btn" class="action-btn" title="Edit current file">Edit</button>
             <button id="delete-file-btn" class="action-btn danger" title="Move current file to Trash">Delete</button>
+
+            <div id="history-dropdown" class="breadcrumb-dropdown" style="display:none;">
+              <button id="history-btn" class="action-btn" type="button" title="Restore local IndexedDB snapshots">History ▾</button>
+              <div id="history-menu" class="dropdown-menu history-menu"></div>
+            </div>
+
             <button id="save-btn" class="action-btn primary" style="display:none;" title="Save changes to Google Drive (Ctrl+S)">Save</button>
             <button id="cancel-btn" class="action-btn" style="display:none;" title="Discard changes">Cancel</button>
           </div>
@@ -149,6 +155,7 @@
     </div>
   </div>
 
+  <script src="js/storage-db.js"></script>
   <script src="js/drive-api.js"></script>
   <script src="js/workspace-ui.js"></script>
   <script src="js/template.js"></script>

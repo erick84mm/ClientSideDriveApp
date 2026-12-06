@@ -1,6 +1,7 @@
 const EditorManager = {
   isEditing: false,
   previewTimer: null,
+  revisionTimer: null,
   autoSaveInterval: null,
   isSaving: false,
 
@@ -45,12 +46,24 @@ const EditorManager = {
 
     if (editorEl) {
       editorEl.addEventListener('input', function () {
-        // 1. Instant local backup on every keystroke (0 server requests)
-        if (TemplateManager.activeFile) {
-          localStorage.setItem('ontrack_draft_' + TemplateManager.activeFile.id, editorEl.value);
-        }
+        if (!TemplateManager.activeFile) return;
 
-        // 2. Live preview update if right drawer is open (debounced 250ms)
+        const fileId = TemplateManager.activeFile.id;
+        const fileName = TemplateManager.activeFile.name;
+        const currentVal = editorEl.value;
+
+        // 1. Write every keystroke to IndexedDB immediately (0 network requests)
+        StorageDB.saveDraft(fileId, fileName, currentVal).catch(console.error);
+
+        // 2. Record a local revision snapshot 2 seconds after a pause in typing
+        clearTimeout(self.revisionTimer);
+        self.revisionTimer = setTimeout(function () {
+          StorageDB.addRevision(fileId, fileName, currentVal)
+            .then(function () { self.renderHistoryMenu(); })
+            .catch(console.error);
+        }, 2000);
+
+        // 3. Update split-screen live preview if expanded (debounced 250ms)
         const panel = document.getElementById('live-preview-panel');
         if (panel && !panel.classList.contains('collapsed')) {
           clearTimeout(self.previewTimer);
@@ -80,7 +93,7 @@ const EditorManager = {
     const self = this;
     this.stopAutoSaveTimer();
 
-    // Auto-save to Google Drive every 60 seconds if content changed
+    // Flush batched changes to Google Drive every 60 seconds if modified
     this.autoSaveInterval = setInterval(function () {
       if (!self.isEditing || !TemplateManager.activeFile || self.isSaving) return;
       const editorEl = document.getElementById('code-editor');
@@ -119,37 +132,83 @@ const EditorManager = {
     );
   },
 
-  enterEditMode() {
+  async renderHistoryMenu() {
+    const menu = document.getElementById('history-menu');
+    const editorEl = document.getElementById('code-editor');
+    if (!menu || !TemplateManager.activeFile) return;
+
+    const revisions = await StorageDB.getRevisions(TemplateManager.activeFile.id);
+    menu.innerHTML = '';
+
+    if (revisions.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'history-empty';
+      empty.textContent = 'No local snapshots yet';
+      menu.appendChild(empty);
+      return;
+    }
+
+    const self = this;
+    revisions.forEach(function (rev) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dropdown-item';
+      const timeStr = new Date(rev.timestamp).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+      btn.textContent = '🕒 ' + timeStr + ' (' + rev.content.length + ' chars)';
+      btn.onclick = function () {
+        if (editorEl) {
+          editorEl.value = rev.content;
+          editorEl.dispatchEvent(new Event('input'));
+        }
+        self.updateLivePreview();
+      };
+      menu.appendChild(btn);
+    });
+  },
+
+  async enterEditMode() {
     if (!TemplateManager.activeFile) return;
     this.isEditing = true;
 
+    const file = TemplateManager.activeFile;
     const viewerFrame = document.getElementById('viewer-frame');
     const editorContainer = document.getElementById('editor-container');
     const codeEditor = document.getElementById('code-editor');
     const newFileBtn = document.getElementById('new-file-btn');
     const editBtn = document.getElementById('edit-btn');
     const deleteBtn = document.getElementById('delete-file-btn');
+    const historyDropdown = document.getElementById('history-dropdown');
     const saveBtn = document.getElementById('save-btn');
     const cancelBtn = document.getElementById('cancel-btn');
 
-    // Check if an unsaved local crash-recovery draft exists
-    const draftKey = 'ontrack_draft_' + TemplateManager.activeFile.id;
-    const savedDraft = localStorage.getItem(draftKey);
-    if (savedDraft !== null && savedDraft !== TemplateManager.currentRawContent) {
-      if (confirm('An unsaved local draft was found for this file. Restore it?')) {
-        codeEditor.value = savedDraft;
-      } else {
-        localStorage.removeItem(draftKey);
-        codeEditor.value = TemplateManager.currentRawContent;
+    // Check IndexedDB for an unsaved local draft
+    let initialContent = TemplateManager.currentRawContent;
+    try {
+      const draft = await StorageDB.getDraft(file.id);
+      if (draft && draft.content !== TemplateManager.currentRawContent) {
+        if (confirm('An unsaved local IndexedDB draft was found. Restore it?')) {
+          initialContent = draft.content;
+        } else {
+          await StorageDB.clearDraft(file.id);
+        }
       }
-    } else {
-      codeEditor.value = TemplateManager.currentRawContent;
+      // Save initial baseline revision snapshot
+      await StorageDB.addRevision(file.id, file.name, initialContent);
+    } catch (err) {
+      console.error('IndexedDB error:', err);
     }
 
+    codeEditor.value = initialContent;
     viewerFrame.style.display = 'none';
     editorContainer.style.display = 'flex';
 
     this.setPreviewCollapsed(true);
+    await this.renderHistoryMenu();
+
     if (typeof MarkdownToolbar !== 'undefined') {
       MarkdownToolbar.syncVisibility();
     }
@@ -157,6 +216,7 @@ const EditorManager = {
     if (newFileBtn) newFileBtn.style.display = 'none';
     if (editBtn) editBtn.style.display = 'none';
     if (deleteBtn) deleteBtn.style.display = 'none';
+    if (historyDropdown) historyDropdown.style.display = 'inline-block';
     if (saveBtn) saveBtn.style.display = 'inline-block';
     if (cancelBtn) cancelBtn.style.display = 'inline-block';
 
@@ -167,9 +227,10 @@ const EditorManager = {
   exitEditMode(rerenderFromCache) {
     this.isEditing = false;
     this.stopAutoSaveTimer();
+    clearTimeout(this.revisionTimer);
 
     if (TemplateManager.activeFile) {
-      localStorage.removeItem('ontrack_draft_' + TemplateManager.activeFile.id);
+      StorageDB.clearDraft(TemplateManager.activeFile.id).catch(console.error);
     }
 
     const viewerFrame = document.getElementById('viewer-frame');
@@ -177,6 +238,7 @@ const EditorManager = {
     const newFileBtn = document.getElementById('new-file-btn');
     const editBtn = document.getElementById('edit-btn');
     const deleteBtn = document.getElementById('delete-file-btn');
+    const historyDropdown = document.getElementById('history-dropdown');
     const saveBtn = document.getElementById('save-btn');
     const cancelBtn = document.getElementById('cancel-btn');
 
@@ -186,6 +248,7 @@ const EditorManager = {
     if (newFileBtn) newFileBtn.style.display = 'inline-block';
     if (editBtn) editBtn.style.display = TemplateManager.activeFile ? 'inline-block' : 'none';
     if (deleteBtn) deleteBtn.style.display = TemplateManager.activeFile ? 'inline-block' : 'none';
+    if (historyDropdown) historyDropdown.style.display = 'none';
     if (saveBtn) saveBtn.style.display = 'none';
     if (cancelBtn) cancelBtn.style.display = 'none';
 
@@ -198,7 +261,6 @@ const EditorManager = {
     }
   },
 
-  // exitAfterSave = true when clicking Save / Ctrl+S; false during background 60s auto-save
   async saveCurrentFile(exitAfterSave) {
     if (!TemplateManager.activeFile || !this.isEditing || this.isSaving) return;
 
@@ -221,34 +283,35 @@ const EditorManager = {
 
       await DriveAPI.updateFile(TemplateManager.activeFile.id, mimeType, newContent);
       TemplateManager.currentRawContent = newContent;
-      localStorage.removeItem('ontrack_draft_' + TemplateManager.activeFile.id);
+      await StorageDB.clearDraft(TemplateManager.activeFile.id);
+      await StorageDB.addRevision(TemplateManager.activeFile.id, TemplateManager.activeFile.name, newContent);
 
       if (exitAfterSave) {
-        this.exitEditMode(true);
-      }
-
-      if (feedbackEl) {
-        feedbackEl.textContent = exitAfterSave ? 'Saved ✓' : 'Auto-saved ✓';
-        setTimeout(function () {
-          feedbackEl.textContent = '';
-        }, 3000);
-      }
-    } catch (err) {
-      if (exitAfterSave) {
-        alert('Failed to save file: ' + err.message);
-      } else if (feedbackEl) {
-        feedbackEl.textContent = 'Auto-save failed';
-      }
-      console.error(err);
-    } finally {
-      this.isSaving = false;
-      if (saveBtn) {
-        saveBtn.disabled = false;
-        saveBtn.textContent = 'Save';
-      }
-    }
+		this.exitEditMode(true);
+	  } else {
+		await this.renderHistoryMenu();
+	  }
+	  if (feedbackEl) {
+		feedbackEl.textContent = exitAfterSave ? 'Saved ✓' : 'Auto-saved ✓';
+		setTimeout(function () {
+		feedbackEl.textContent = '';
+		}, 3000);
+	  }
+	} catch (err) {
+		if (exitAfterSave) {
+			alert('Failed to save file: ' + err.message);
+		} else if (feedbackEl) {
+			feedbackEl.textContent = 'Offline (saved locally)';
+		}
+	  console.error(err);
+	} finally {
+		this.isSaving = false;
+		if (saveBtn) {
+			saveBtn.disabled = false;
+			saveBtn.textContent = 'Save';
+		}
+	}
   }
 };
 
 EditorManager.init();
-

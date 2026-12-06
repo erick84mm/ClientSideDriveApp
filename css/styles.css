@@ -805,4 +805,17 @@ body:not(.sidebar-is-collapsed) #sidebar-open-btn {
   background: #475569;
   margin: 0 0.2rem;
 }
+.history-menu {
+  left: auto;
+  right: 0;
+  min-width: 220px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.history-empty {
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+  color: #64748b;
+}
 
