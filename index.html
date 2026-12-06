@@ -1,105 +1,75 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Research Tracker Setup</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            background-color: #f4f4f9;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            color: #333;
-        }
-        .container {
-            background: white;
-            padding: 40px;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-            text-align: center;
-            max-width: 400px;
-        }
-        h1 {
-            color: #2c3e50;
-            margin-bottom: 20px;
-        }
-        p {
-            margin-bottom: 30px;
-            line-height: 1.5;
-            color: #666;
-        }
-        button {
-            background-color: #3498db;
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            cursor: pointer;
-            font-size: 1em;
-            border-radius: 5px;
-            transition: background-color 0.3s ease;
-        }
-        button:hover {
-            background-color: #2980b9;
-        }
-        #statusMessage {
-            margin-top: 20px;
-            font-weight: bold;
-            color: #e74c3c; /* Default to error/info state */
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client-Side Google Drive App</title>
+  
+  <script src="https://google.com" async defer></script>
 </head>
 <body>
-    <div class="container">
-        <h1>📚 Research Tracker Setup</h1>
-        <p>
-            To begin tracking, we need to securely connect to your Google 
-Drive to manage project folders and data storage.
-        </p>
-        <p>
-            The process requires a secure backend server to handle 
-authentication. Click the button below to start the process (which will 
-trigger the server connection).
-        </p>
+  <button id="auth-btn">Sign in with Google</button>
+  <button id="save-btn" disabled>Save Test File to My Drive</button>
+  <pre id="output"></pre>
 
-        <!-- This button is the trigger for the secure backend flow -->
-        <button id="startSetupButton">
-            Start Google Drive Connection
-        </button>
-        
-        <div id="statusMessage"></div>
-    </div>
+  <script>
+    const CLIENT_ID = '645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22.apps.googleusercontent.com';
+    const SCOPES = 'https://googleapis.com';
+    let tokenClient;
+    let accessToken = null;
 
-    <script>
-        
-document.getElementById('startSetupButton').addEventListener('click', () 
-=> {
-            const statusElement = 
-document.getElementById('statusMessage');
-            
-            // --- IMPORTANT NOTE ---
-            // This JavaScript function is a placeholder!
-            // In a real application, this function would make an AJAX 
-request
-            // (e.g., using fetch() or XMLHttpRequest) to your dedicated 
-backend server.
-            // The backend would then handle the OAuth redirect.
+    // 1. Initialize Google Identity Services when script loads
+    window.onload = () => {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback: (tokenResponse) => {
+          if (tokenResponse && tokenResponse.access_token) {
+            accessToken = tokenResponse.access_token;
+            document.getElementById('save-btn').disabled = false;
+            document.getElementById('output').textContent = 'Signed in! Ready to access your Drive.';
+          }
+        },
+      });
+    };
 
-            statusElement.textContent = '✨ Requesting server 
-connection...';
-            statusElement.style.color = '#3498db';
+    // 2. Trigger OAuth popup on button click
+    document.getElementById('auth-btn').onclick = () => {
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    };
 
-            // --- SIMULATION OF THE BACKEND CALL ---
-            // Simulate a successful connection request
-            setTimeout(() => {
-                statusElement.textContent = '✅ Setup request sent to the 
-backend. Please check your server console for the next steps 
-(Authorization Link)!';
-            }, 1500);
+    // 3. Create a file directly in the logged-in user's Google Drive
+    document.getElementById('save-btn').onclick = async () => {
+      const metadata = {
+        name: 'my-app-data.json',
+        mimeType: 'application/json',
+      };
+      const fileContent = JSON.stringify({
+        savedAt: new Date().toISOString(),
+        notes: 'Hello Drive!',
+      });
+
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      form.append('file', new Blob([fileContent], { type: 'application/json' }));
+
+      try {
+        const res = await fetch('https://googleapis.com', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` },
+          body: form,
         });
-    </script>
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(JSON.stringify(data));
+        }
+        document.getElementById('output').textContent = 'Saved file ID: ' + data.id;
+      } catch (err) {
+        document.getElementById('output').textContent = 'Error: ' + err.message;
+      }
+    };
+  </script>
 </body>
 </html>
+
