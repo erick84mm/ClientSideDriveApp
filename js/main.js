@@ -36,16 +36,17 @@ function setConnectionStatus(isConnected) {
   const label = document.getElementById('auth-label');
   const btn = document.getElementById('auth-btn');
 
-  if (isConnected) {
-    dot.classList.remove('disconnected');
-    dot.classList.add('connected');
-    label.textContent = 'Connected';
-    btn.title = 'Connected to Google Drive (Click to reconnect)';
-  } else {
-    dot.classList.remove('connected');
-    dot.classList.add('disconnected');
-    label.textContent = 'Sign in with Google';
-    btn.title = 'Disconnected — Click to sign in with Google';
+  if (dot) {
+    dot.classList.toggle('connected', isConnected);
+    dot.classList.toggle('disconnected', !isConnected);
+  }
+  if (label) {
+    label.textContent = isConnected ? 'Connected' : 'Sign in with Google';
+  }
+  if (btn) {
+    btn.title = isConnected
+      ? 'Connected to Google Drive (Click to reconnect)'
+      : 'Disconnected — Click to sign in with Google';
   }
 }
 
@@ -71,27 +72,42 @@ gisScript.onload = function () {
 };
 gisScript.onerror = function () {
   setConnectionStatus(false);
-  document.getElementById('status').textContent = 'Error: Failed to load Google Identity Services script.';
+  const statusEl = document.getElementById('status');
+  if (statusEl) {
+    statusEl.textContent = 'Error: Failed to load Google Identity Services script.';
+  }
 };
 document.head.appendChild(gisScript);
 
-document.getElementById('auth-btn').onclick = function () {
-  if (!tokenClient) {
-    document.getElementById('status').textContent = 'Google sign-in script is still loading, please try again in a second.';
-    return;
-  }
-  tokenClient.requestAccessToken({ prompt: 'consent' });
-};
+const authBtn = document.getElementById('auth-btn');
+if (authBtn) {
+  authBtn.onclick = function () {
+    if (!tokenClient) {
+      const statusEl = document.getElementById('status');
+      if (statusEl) {
+        statusEl.textContent = 'Google sign-in script is still loading, please try again in a second.';
+      }
+      return;
+    }
+    tokenClient.requestAccessToken({ prompt: 'consent' });
+  };
+}
 
 // Clicking the title returns to the expanded dashboard view
-document.getElementById('app-title').style.cursor = 'pointer';
-document.getElementById('app-title').onclick = function () {
-  document.body.classList.remove('compact-mode');
-  document.getElementById('viewer-container').style.display = 'none';
-  document.querySelectorAll('.folder-card').forEach(function (el) {
-    el.classList.remove('active');
-  });
-};
+const appTitle = document.getElementById('app-title');
+if (appTitle) {
+  appTitle.style.cursor = 'pointer';
+  appTitle.onclick = function () {
+    document.body.classList.remove('compact-mode');
+    const viewer = document.getElementById('viewer-container');
+    if (viewer) {
+      viewer.style.display = 'none';
+    }
+    document.querySelectorAll('.folder-card').forEach(function (el) {
+      el.classList.remove('active');
+    });
+  };
+}
 
 async function driveFetch(url, options) {
   const opts = options || {};
@@ -152,6 +168,7 @@ async function initWorkspace() {
       rootFolder = await createFolder('ontrack', 'Root workspace for OnTrack', null);
     }
 
+    // Ensure the 4 required subfolders exist; seed index.html from local /templates/
     for (let i = 0; i < SUBFOLDER_CONFIG.length; i++) {
       const cfg = SUBFOLDER_CONFIG[i];
       let sub = await findFolder(cfg.name, rootFolder.id);
@@ -163,6 +180,7 @@ async function initWorkspace() {
       }
     }
 
+    // Fetch ALL subfolders inside 'ontrack'
     const listQuery = "'" + rootFolder.id + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
     const listRes = await driveFetch(FILES_API + '?q=' + encodeURIComponent(listQuery) + '&fields=files(id,name,description)&orderBy=name');
     const listData = await listRes.json();

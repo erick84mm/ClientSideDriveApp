@@ -4,12 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OnTrack — Personal Drive Workspace</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header>
-    <h1>OnTrack Drive Workspace</h1>
-    <button id="auth-btn">Sign in with Google</button>
+    <div class="header-left">
+      <h1 id="app-title">OnTrack Drive Workspace</h1>
+    </div>
+    <div class="header-right">
+      <button id="auth-btn" class="auth-btn" title="Sign in with Google">
+        <span id="status-dot" class="status-dot disconnected" aria-hidden="true"></span>
+        <span id="auth-label">Sign in with Google</span>
+      </button>
+    </div>
   </header>
 
   <div id="status">Sign in to load or initialize your <strong>ontrack</strong> Drive workspace.</div>
@@ -24,7 +32,6 @@
     <iframe id="viewer-frame" sandbox="allow-same-origin"></iframe>
   </div>
 
-  <!-- Load template handler first, then main Drive/OAuth controller -->
   <script src="js/template.js"></script>
   <script src="js/main.js"></script>
 </body>

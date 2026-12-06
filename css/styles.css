@@ -4,11 +4,12 @@
 
 body {
   font-family: system-ui, -apple-system, sans-serif;
-  max-width: 960px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 2rem 1rem;
   background: #f8fafc;
   color: #0f172a;
+  transition: padding 0.2s ease;
 }
 
 header {
@@ -18,14 +19,20 @@ header {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid #e2e8f0;
+  transition: margin 0.2s ease, padding 0.2s ease;
 }
 
 header h1 {
   margin: 0;
   font-size: 1.5rem;
+  transition: font-size 0.2s ease;
 }
 
-button {
+/* Auth button & status circle */
+.auth-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   background: #2563eb;
   color: white;
   border: none;
@@ -34,10 +41,30 @@ button {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-button:hover {
+.auth-btn:hover {
   background: #1d4ed8;
+}
+
+.status-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.status-dot.disconnected {
+  background-color: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+}
+
+.status-dot.connected {
+  background-color: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
 }
 
 #status {
@@ -46,6 +73,7 @@ button:hover {
   margin-bottom: 1.5rem;
 }
 
+/* Default expanded grid */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -60,7 +88,7 @@ button:hover {
   padding: 1.25rem;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+  transition: all 0.18s ease;
 }
 
 .folder-card:hover {
@@ -94,6 +122,76 @@ button:hover {
   font-weight: 600;
 }
 
+/* =========================================================
+   COMPACT MODE (Applied to <body> when a folder is selected)
+   ========================================================= */
+body.compact-mode {
+  padding-top: 1rem;
+}
+
+body.compact-mode header {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.65rem;
+}
+
+body.compact-mode header h1 {
+  font-size: 1.05rem;
+  color: #334155;
+}
+
+/* Minimize auth button to just the green/red circle */
+body.compact-mode .auth-btn {
+  background: transparent;
+  padding: 0.35rem;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+}
+
+body.compact-mode .auth-btn:hover {
+  background: #f1f5f9;
+}
+
+body.compact-mode #auth-label {
+  display: none;
+}
+
+body.compact-mode .status-dot {
+  width: 13px;
+  height: 13px;
+}
+
+body.compact-mode #status {
+  font-size: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Turn folder grid into a compact horizontal pill bar at the top */
+body.compact-mode .grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+body.compact-mode .folder-card {
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  transform: none;
+  box-shadow: none;
+}
+
+body.compact-mode .folder-card h3 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+body.compact-mode .folder-card p,
+body.compact-mode .folder-card .meta {
+  display: none;
+}
+
+/* Viewer container */
 #viewer-container {
   display: none;
   background: white;
@@ -144,7 +242,8 @@ button:hover {
 
 #viewer-frame {
   width: 100%;
-  height: 520px;
+  height: calc(100vh - 210px);
+  min-height: 520px;
   border: none;
   display: block;
 }
