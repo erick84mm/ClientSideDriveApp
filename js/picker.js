@@ -44,6 +44,9 @@ const PickerManager = {
 
   // Opens Google Picker restricted to folders so user selects their workspace folder once
   async selectWorkspaceFolder() {
+    if (!accessToken) {
+      throw new Error('Not signed in. Please click "Sign in with Google" first.');
+    }
     await this.waitForPickerReady(6000);
 
     return new Promise(function (resolve, reject) {
