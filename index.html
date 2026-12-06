@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Tracker Setup</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        p {
+            margin-bottom: 30px;
+            line-height: 1.5;
+            color: #666;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            cursor: pointer;
+            font-size: 1em;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        #statusMessage {
+            margin-top: 20px;
+            font-weight: bold;
+            color: #e74c3c; /* Default to error/info state */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 Research Tracker Setup</h1>
+        <p>
+            To begin tracking, we need to securely connect to your Google 
+Drive to manage project folders and data storage.
+        </p>
+        <p>
+            The process requires a secure backend server to handle 
+authentication. Click the button below to start the process (which will 
+trigger the server connection).
+        </p>
+
+        <!-- This button is the trigger for the secure backend flow -->
+        <button id="startSetupButton">
+            Start Google Drive Connection
+        </button>
+        
+        <div id="statusMessage"></div>
+    </div>
+
+    <script>
+        
+document.getElementById('startSetupButton').addEventListener('click', () 
+=> {
+            const statusElement = 
+document.getElementById('statusMessage');
+            
+            // --- IMPORTANT NOTE ---
+            // This JavaScript function is a placeholder!
+            // In a real application, this function would make an AJAX 
+request
+            // (e.g., using fetch() or XMLHttpRequest) to your dedicated 
+backend server.
+            // The backend would then handle the OAuth redirect.
+
+            statusElement.textContent = '✨ Requesting server 
+connection...';
+            statusElement.style.color = '#3498db';
+
+            // --- SIMULATION OF THE BACKEND CALL ---
+            // Simulate a successful connection request
+            setTimeout(() => {
+                statusElement.textContent = '✅ Setup request sent to the 
+backend. Please check your server console for the next steps 
+(Authorization Link)!';
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
