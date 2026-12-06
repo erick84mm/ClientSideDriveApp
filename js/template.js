@@ -145,7 +145,6 @@ const TemplateManager = {
     this.currentRawContent = rawText;
     this.renderContentToFrame(file.name, rawText, 'viewer-frame');
   },
-
   renderContentToFrame(fileName, rawText, targetFrameId) {
     const viewerFrame = document.getElementById(targetFrameId || 'viewer-frame');
     if (!viewerFrame) return;
@@ -155,18 +154,28 @@ const TemplateManager = {
         ? marked.parse(rawText)
         : '<pre>' + rawText.replace(/</g, '&lt;') + '</pre>';
 
+      const hljsCdn = 'https://' + ['cdnjs', 'cloudflare', 'com'].join('.') + '/ajax/libs/highlight.js/11.9.0';
+
       viewerFrame.srcdoc =
-        '<!DOCTYPE html><html><head><style>' +
+        '<!DOCTYPE html><html><head>' +
+        '<link rel="stylesheet" href="' + hljsCdn + '/styles/github-dark.min.css">' +
+        '<style>' +
         'body{font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#1e293b;max-width:800px;margin:0 auto;padding:28px 24px;}' +
         'h1,h2,h3{color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:0.3em;}' +
-        'code{background:#f1f5f9;padding:0.2em 0.4em;border-radius:4px;font-size:0.9em;}' +
-        'pre{background:#0f172a;color:#f8fafc;padding:1rem;border-radius:8px;overflow-x:auto;}' +
-        'pre code{background:none;padding:0;color:inherit;}' +
+        'code{background:#f1f5f9;padding:0.2em 0.4em;border-radius:4px;font-size:0.9em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}' +
+        'pre{background:#0d1117;color:#c9d1d9;padding:1rem;border-radius:8px;overflow-x:auto;}' +
+        'pre code{background:none;padding:0;color:inherit;font-size:0.88em;}' +
         'blockquote{border-left:4px solid #2563eb;margin:1rem 0;padding:0.5rem 1rem;background:#eff6ff;color:#1e3a8a;}' +
-        '</style></head><body>' + renderedHtml + '</body></html>';
+        '</style>' +
+        '<script src="' + hljsCdn + '/highlight.min.js"><\/script>' +
+        '</head><body>' +
+        renderedHtml +
+        '<script>if(typeof hljs!=="undefined"){hljs.highlightAll();}<\/script>' +
+        '</body></html>';
     } else {
       viewerFrame.srcdoc = rawText;
     }
   }
+
 };
 

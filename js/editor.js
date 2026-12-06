@@ -100,7 +100,7 @@ const EditorManager = {
       if (editorEl && editorEl.value !== TemplateManager.currentRawContent) {
         self.saveCurrentFile(false);
       }
-    }, 60000);
+    }, 15000);
   },
 
   stopAutoSaveTimer() {
