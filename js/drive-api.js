@@ -1,4 +1,5 @@
 const CLIENT_ID = ['645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22', 'apps', 'googleusercontent', 'com'].join('.');
+const PICKER_API_KEY = 'AIzaSyCFDf3bCpsKG6T9KfWHQ-lEB17W6mLmAaE';
 const GOOGLE_APIS = 'https://' + ['www', 'googleapis', 'com'].join('.');
 const SCOPES = [
   GOOGLE_APIS + '/auth/drive.file',
@@ -13,6 +14,8 @@ async function driveFetch(url, options) {
   const res = await fetch(url, Object.assign({}, opts, { headers: headers }));
   if (res.status === 401) {
     accessToken = null;
+    localStorage.removeItem('ontrack_token');
+    localStorage.removeItem('ontrack_token_exp');
     if (typeof setConnectionStatus === 'function') {
       setConnectionStatus(false);
     }
@@ -26,11 +29,16 @@ async function driveFetch(url, options) {
 }
 
 const DriveAPI = {
+  async getFileMetadata(fileId) {
+    const res = await driveFetch(FILES_API + '/' + fileId + '?fields=id,name,mimeType,trashed');
+    return await res.json();
+  },
+
   async findFolder(name, parentId) {
-    let query = "name = '" + name + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
-    if (parentId) {
-      query += " and '" + parentId + "' in parents";
-    }
+    const parentClause = parentId ? "'" + parentId + "' in parents" : "'root' in parents";
+    const query =
+      "name = '" + name + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and " +
+      parentClause;
     const res = await driveFetch(FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,description)');
     const data = await res.json();
     return Array.isArray(data.files) && data.files.length > 0 ? data.files[0] : null;
@@ -65,7 +73,6 @@ const DriveAPI = {
     return await res.json();
   },
 
-
   async createFile(folderId, fileName, mimeType, content) {
     const metadata = { name: fileName, mimeType: mimeType, parents: [folderId] };
     const form = new FormData();
@@ -80,9 +87,7 @@ const DriveAPI = {
       GOOGLE_APIS + '/upload/drive/v3/files/' + fileId + '?uploadType=media',
       {
         method: 'PATCH',
-        headers: {
-          'Content-Type': mimeType
-        },
+        headers: { 'Content-Type': mimeType },
         body: content
       }
     );

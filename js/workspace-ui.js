@@ -55,15 +55,40 @@ const DriveManager = {
   async initWorkspace() {
     const statusEl = document.getElementById('status');
     try {
-      statusEl.textContent = 'Checking for "ontrack" folder in your Google Drive...';
-      let rootFolder = await DriveAPI.findFolder('ontrack', null);
+      let rootFolder = null;
+      const savedRootId = localStorage.getItem('ontrack_folder_id');
 
-      if (!rootFolder) {
-        statusEl.textContent = 'Creating "ontrack" folder and starter subfolders...';
-        rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
+      // 1. Reuse previously linked 'ontrack' folder if still valid
+      if (savedRootId) {
+        try {
+          const meta = await DriveAPI.getFileMetadata(savedRootId);
+          if (meta && !meta.trashed && meta.name.toLowerCase() === 'ontrack') {
+            rootFolder = meta;
+          } else {
+            localStorage.removeItem('ontrack_folder_id');
+          }
+        } catch (e) {
+          localStorage.removeItem('ontrack_folder_id');
+        }
       }
+
+      // 2. If not linked yet: create 'ontrack' if needed, then select it once via Google Picker
+      if (!rootFolder) {
+        statusEl.textContent = 'Checking for "ontrack" folder...';
+        const appCreatedRoot = await DriveAPI.findFolder('ontrack', null);
+
+        if (!appCreatedRoot) {
+          statusEl.textContent = 'Creating "ontrack" folder in your Google Drive...';
+          await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
+        }
+
+        statusEl.textContent = 'Please select the "ontrack" folder in the popup to grant access...';
+        rootFolder = await PickerManager.selectOntrackFolder();
+      }
+
       this.rootFolderId = rootFolder.id;
 
+      // 3. Ensure starter subfolders exist inside 'ontrack'
       for (let i = 0; i < SUBFOLDER_CONFIG.length; i++) {
         const cfg = SUBFOLDER_CONFIG[i];
         let sub = await DriveAPI.findFolder(cfg.name, rootFolder.id);
@@ -77,7 +102,6 @@ const DriveManager = {
 
       await this.refreshFolderList();
 
-      // Fetch file lists for all subfolders in parallel for fast startup
       await Promise.all(workspaceFolders.map(function (folder) {
         return TemplateManager.listFolderFiles(folder.id, true);
       }));
@@ -85,7 +109,7 @@ const DriveManager = {
 
       statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "ontrack". Click a folder to open it.';
     } catch (err) {
-      statusEl.textContent = 'Error: ' + err.message;
+      statusEl.textContent = 'Notice: ' + err.message;
       console.error(err);
     }
   },

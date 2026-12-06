@@ -2,6 +2,41 @@ const GIS_URL = 'https://' + ['accounts', 'google', 'com'].join('.') + '/gsi/cli
 
 let tokenClient = null;
 let accessToken = null;
+let silentRefreshTimer = null;
+
+function saveSessionToken(token, expiresInSeconds) {
+  accessToken = token;
+  const ttl = (expiresInSeconds ? Number(expiresInSeconds) : 3600) - 120; // 2-minute safety buffer
+  const expiresAt = Date.now() + ttl * 1000;
+  localStorage.setItem('ontrack_token', token);
+  localStorage.setItem('ontrack_token_exp', String(expiresAt));
+  scheduleSilentRefresh(ttl * 1000);
+}
+
+function loadSavedSessionToken() {
+  const savedToken = localStorage.getItem('ontrack_token');
+  const savedExp = Number(localStorage.getItem('ontrack_token_exp') || '0');
+  if (savedToken && savedExp > Date.now()) {
+    accessToken = savedToken;
+    scheduleSilentRefresh(savedExp - Date.now());
+    return true;
+  }
+  localStorage.removeItem('ontrack_token');
+  localStorage.removeItem('ontrack_token_exp');
+  return false;
+}
+
+function scheduleSilentRefresh(delayMs) {
+  if (silentRefreshTimer) clearTimeout(silentRefreshTimer);
+  if (delayMs <= 0) return;
+
+  silentRefreshTimer = setTimeout(function () {
+    if (tokenClient) {
+      // Attempt silent token renewal without popup while tab is open
+      tokenClient.requestAccessToken({ prompt: '' });
+    }
+  }, delayMs);
+}
 
 function setConnectionStatus(isConnected) {
   document.querySelectorAll('.status-dot').forEach(function (dot) {
@@ -46,9 +81,12 @@ gisScript.onload = function () {
     scope: SCOPES,
     callback: async function (tokenResponse) {
       if (tokenResponse && tokenResponse.access_token) {
-        accessToken = tokenResponse.access_token;
+        const wasConnected = Boolean(accessToken);
+        saveSessionToken(tokenResponse.access_token, tokenResponse.expires_in);
         setConnectionStatus(true);
-        await DriveManager.initWorkspace();
+        if (!wasConnected || !DriveManager.rootFolderId) {
+          await DriveManager.initWorkspace();
+        }
       } else {
         setConnectionStatus(false);
       }
@@ -63,6 +101,14 @@ gisScript.onerror = function () {
   }
 };
 document.head.appendChild(gisScript);
+
+// Restore active session immediately on page refresh if token is still valid
+window.addEventListener('DOMContentLoaded', async function () {
+  if (loadSavedSessionToken()) {
+    setConnectionStatus(true);
+    await DriveManager.initWorkspace();
+  }
+});
 
 // Wire up login buttons
 const authBtn = document.getElementById('auth-btn');
