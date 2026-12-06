@@ -14,7 +14,7 @@ const TemplateManager = {
   folderFilesCache: {},
 
   async fetchLocalTemplate(templatePath) {
-    const res = await fetch(templatePath);
+    const res = await fetch(templatePath, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error('Could not load local template: ' + templatePath);
     }
@@ -24,7 +24,8 @@ const TemplateManager = {
   async listFolderFiles(folderId) {
     const query = "'" + folderId + "' in parents and trashed = false";
     const res = await driveFetch(
-      FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType)&orderBy=name'
+      FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType)&orderBy=name',
+      { cache: 'no-store' }
     );
     const data = await res.json();
     const files = Array.isArray(data.files) ? data.files : [];
@@ -37,8 +38,8 @@ const TemplateManager = {
   },
 
   async openSubfolder(folder, fallbackTemplatePath, specificFileId) {
-    if (typeof EditorManager !== 'undefined') {
-      EditorManager.exitEditMode(false);
+    if (typeof EditorManager !== 'undefined' && EditorManager.isEditing) {
+      await EditorManager.exitEditMode(false);
     }
 
     const breadcrumbCurrent = document.getElementById('breadcrumb-current');
@@ -46,6 +47,10 @@ const TemplateManager = {
     const viewerFrame = document.getElementById('viewer-frame');
     const editBtn = document.getElementById('edit-btn');
     const deleteBtn = document.getElementById('delete-file-btn');
+
+    if (viewerFrame) {
+      viewerFrame.style.display = 'block';
+    }
 
     this.activeFolder = folder;
     this.activeFolderId = folder.id;
@@ -116,8 +121,8 @@ const TemplateManager = {
   },
 
   async selectFile(file, folderName) {
-    if (typeof EditorManager !== 'undefined') {
-      EditorManager.exitEditMode(false);
+    if (typeof EditorManager !== 'undefined' && EditorManager.isEditing) {
+      await EditorManager.exitEditMode(false);
     }
 
     this.activeFile = file;
@@ -140,14 +145,17 @@ const TemplateManager = {
   },
 
   async renderDriveFile(file, folderName) {
-    const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media');
+    const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media', { cache: 'no-store' });
     const rawText = await contentRes.text();
     this.currentRawContent = rawText;
     this.renderContentToFrame(file.name, rawText, 'viewer-frame');
   },
+
   renderContentToFrame(fileName, rawText, targetFrameId) {
     const viewerFrame = document.getElementById(targetFrameId || 'viewer-frame');
     if (!viewerFrame) return;
+
+    viewerFrame.style.display = 'block';
 
     if (fileName.toLowerCase().endsWith('.md')) {
       const renderedHtml = typeof marked !== 'undefined'
@@ -155,6 +163,7 @@ const TemplateManager = {
         : '<pre>' + rawText.replace(/</g, '&lt;') + '</pre>';
 
       const hljsCdn = 'https://' + ['cdnjs', 'cloudflare', 'com'].join('.') + '/ajax/libs/highlight.js/11.9.0';
+      const closeScript = '<' + '/script>';
 
       viewerFrame.srcdoc =
         '<!DOCTYPE html><html><head>' +
@@ -167,15 +176,14 @@ const TemplateManager = {
         'pre code{background:none;padding:0;color:inherit;font-size:0.88em;}' +
         'blockquote{border-left:4px solid #2563eb;margin:1rem 0;padding:0.5rem 1rem;background:#eff6ff;color:#1e3a8a;}' +
         '</style>' +
-        '<script src="' + hljsCdn + '/highlight.min.js"><\/script>' +
+        '<script src="' + hljsCdn + '/highlight.min.js">' + closeScript +
         '</head><body>' +
         renderedHtml +
-        '<script>if(typeof hljs!=="undefined"){hljs.highlightAll();}<\/script>' +
+        '<script>if(typeof hljs!=="undefined"){hljs.highlightAll();}' + closeScript +
         '</body></html>';
     } else {
       viewerFrame.srcdoc = rawText;
     }
   }
-
 };
 

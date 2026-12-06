@@ -73,16 +73,14 @@ const DriveAPI = {
   },
 
   async updateFile(fileId, mimeType, content) {
-    const metadata = { mimeType: mimeType };
-    const form = new FormData();
-    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-    form.append('file', new Blob([content], { type: mimeType }));
-
     const res = await driveFetch(
-      GOOGLE_APIS + '/upload/drive/v3/files/' + fileId + '?uploadType=multipart',
+      GOOGLE_APIS + '/upload/drive/v3/files/' + fileId + '?uploadType=media',
       {
         method: 'PATCH',
-        body: form
+        headers: {
+          'Content-Type': mimeType
+        },
+        body: content
       }
     );
     return await res.json();
