@@ -22,7 +22,7 @@ const EditorManager = {
 
     if (cancelBtn) {
       cancelBtn.onclick = function () {
-        self.exitEditMode(false);
+        self.exitEditMode(true);
       };
     }
 
@@ -93,7 +93,7 @@ const EditorManager = {
     const self = this;
     this.stopAutoSaveTimer();
 
-    // Flush batched changes to Google Drive every 60 seconds if modified
+    // Flush batched changes to Google Drive every 15 seconds if modified
     this.autoSaveInterval = setInterval(function () {
       if (!self.isEditing || !TemplateManager.activeFile || self.isSaving) return;
       const editorEl = document.getElementById('code-editor');
@@ -185,7 +185,6 @@ const EditorManager = {
     const saveBtn = document.getElementById('save-btn');
     const cancelBtn = document.getElementById('cancel-btn');
 
-    // Check IndexedDB for an unsaved local draft
     let initialContent = TemplateManager.currentRawContent;
     try {
       const draft = await StorageDB.getDraft(file.id);
@@ -196,7 +195,6 @@ const EditorManager = {
           await StorageDB.clearDraft(file.id);
         }
       }
-      // Save initial baseline revision snapshot
       await StorageDB.addRevision(file.id, file.name, initialContent);
     } catch (err) {
       console.error('IndexedDB error:', err);
@@ -224,7 +222,7 @@ const EditorManager = {
     codeEditor.focus();
   },
 
-  exitEditMode(rerenderFromCache) {
+  async exitEditMode(rerenderViewer) {
     this.isEditing = false;
     this.stopAutoSaveTimer();
     clearTimeout(this.revisionTimer);
@@ -252,12 +250,16 @@ const EditorManager = {
     if (saveBtn) saveBtn.style.display = 'none';
     if (cancelBtn) cancelBtn.style.display = 'none';
 
-    if (rerenderFromCache && TemplateManager.activeFile) {
-      TemplateManager.renderContentToFrame(
-        TemplateManager.activeFile.name,
-        TemplateManager.currentRawContent,
-        'viewer-frame'
-      );
+    if (rerenderViewer && TemplateManager.activeFile) {
+      if (TemplateManager.currentRawContent !== undefined && TemplateManager.currentRawContent !== null) {
+        TemplateManager.renderContentToFrame(
+          TemplateManager.activeFile.name,
+          TemplateManager.currentRawContent,
+          'viewer-frame'
+        );
+      } else {
+        await TemplateManager.renderDriveFile(TemplateManager.activeFile, TemplateManager.activeFolderName);
+      }
     }
   },
 
@@ -284,34 +286,32 @@ const EditorManager = {
       await DriveAPI.updateFile(TemplateManager.activeFile.id, mimeType, newContent);
       TemplateManager.currentRawContent = newContent;
       await StorageDB.clearDraft(TemplateManager.activeFile.id);
-      await StorageDB.addRevision(TemplateManager.activeFile.id, TemplateManager.activeFile.name, newContent);
-
-      if (exitAfterSave) {
-		this.exitEditMode(true);
-	  } else {
-		await this.renderHistoryMenu();
-	  }
-	  if (feedbackEl) {
-		feedbackEl.textContent = exitAfterSave ? 'Saved ✓' : 'Auto-saved ✓';
-		setTimeout(function () {
-		feedbackEl.textContent = '';
-		}, 3000);
-	  }
-	} catch (err) {
-		if (exitAfterSave) {
-			alert('Failed to save file: ' + err.message);
-		} else if (feedbackEl) {
-			feedbackEl.textContent = 'Offline (saved locally)';
-		}
-	  console.error(err);
-	} finally {
-		this.isSaving = false;
-		if (saveBtn) {
-			saveBtn.disabled = false;
-			saveBtn.textContent = 'Save';
-		}
-	}
-  }
+await StorageDB.addRevision(TemplateManager.activeFile.id, TemplateManager.activeFile.name, newContent);
+if (exitAfterSave) {
+await this.exitEditMode(true);
+} else {
+await this.renderHistoryMenu();
+}
+if (feedbackEl) {
+feedbackEl.textContent = exitAfterSave ? 'Saved ✓' : 'Auto-saved ✓';
+setTimeout(function () {
+feedbackEl.textContent = '';
+}, 3000);
+}
+} catch (err) {
+if (exitAfterSave) {
+alert('Failed to save file: ' + err.message);
+} else if (feedbackEl) {
+feedbackEl.textContent = 'Offline (saved locally)';
+}
+console.error(err);
+} finally {
+this.isSaving = false;
+if (saveBtn) {
+saveBtn.disabled = false;
+saveBtn.textContent = 'Save';
+}
+}
+}
 };
-
 EditorManager.init();
