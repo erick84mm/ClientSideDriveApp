@@ -28,6 +28,7 @@ const PdfManager = {
     const container = document.getElementById('editor-container');
     const pdfPane = document.getElementById('pdf-reader-pane');
     const editorPane = document.getElementById('editor-pane');
+    const previewPanel = document.getElementById('live-preview-panel');
     const collapsePdfBtn = document.getElementById('collapse-pdf-btn');
     const collapseMdBtn = document.getElementById('collapse-md-btn');
 
@@ -39,22 +40,28 @@ const PdfManager = {
         e.stopPropagation();
         if (editorPane.classList.contains('pane-collapsed')) {
           editorPane.classList.remove('pane-collapsed');
+          if (previewPanel) previewPanel.classList.remove('pane-collapsed');
+          pdfPane.classList.remove('pdf-expanded');
           self.setSplitRatio(self.lastPdfPercent || 50);
         } else {
           pdfPane.classList.add('pane-collapsed');
+          pdfPane.classList.remove('pdf-expanded');
         }
       };
     }
 
-    // Right arrow (»): collapse Markdown if both open, or restore 50/50 if PDF was collapsed
+    // Right arrow (»): collapse Markdown + Preview together (expanding PDF to right border), or restore 50/50 if PDF was collapsed
     if (collapseMdBtn) {
       collapseMdBtn.onclick = function (e) {
         e.stopPropagation();
         if (pdfPane.classList.contains('pane-collapsed')) {
           pdfPane.classList.remove('pane-collapsed');
+          pdfPane.classList.remove('pdf-expanded');
           self.setSplitRatio(self.lastPdfPercent || 50);
         } else {
           editorPane.classList.add('pane-collapsed');
+          if (previewPanel) previewPanel.classList.add('pane-collapsed');
+          pdfPane.classList.add('pdf-expanded');
         }
       };
     }
@@ -68,15 +75,15 @@ const PdfManager = {
       resizer.classList.add('dragging');
       document.body.classList.add('is-resizing-split');
 
-      // If either pane was collapsed when user starts dragging, uncollapse both smoothly
-      pdfPane.classList.remove('pane-collapsed');
+      // Uncollapse both panes smoothly if user drags from a collapsed edge
+      pdfPane.classList.remove('pane-collapsed', 'pdf-expanded');
       editorPane.classList.remove('pane-collapsed');
+      if (previewPanel) previewPanel.classList.remove('pane-collapsed');
     });
 
     window.addEventListener('mousemove', function (e) {
       if (!isDragging) return;
       const rect = container.getBoundingClientRect();
-      const previewPanel = document.getElementById('live-preview-panel');
       const previewWidth = previewPanel ? previewPanel.getBoundingClientRect().width : 0;
       const availableWidth = rect.width - previewWidth;
       if (availableWidth <= 0) return;
@@ -106,12 +113,16 @@ const PdfManager = {
   resetSplitLayout() {
     const pdfPane = document.getElementById('pdf-reader-pane');
     const editorPane = document.getElementById('editor-pane');
+    const previewPanel = document.getElementById('live-preview-panel');
     if (pdfPane) {
-      pdfPane.classList.remove('pane-collapsed');
+      pdfPane.classList.remove('pane-collapsed', 'pdf-expanded');
       pdfPane.style.flex = '0 0 50%';
     }
     if (editorPane) {
       editorPane.classList.remove('pane-collapsed');
+    }
+    if (previewPanel) {
+      previewPanel.classList.remove('pane-collapsed');
     }
     this.lastPdfPercent = 50;
   },
@@ -243,21 +254,20 @@ const PdfManager = {
     return html;
   },
 
-  async ensureMatchingMarkdownFile(projectFolderId, pdfFileName, relativePathParts) {
-    let notesRoot = await DriveAPI.findFolder('notes', projectFolderId);
-    if (!notesRoot) {
-      notesRoot = await DriveAPI.createFolder('notes', 'Mirrored Markdown notes for PDFs', projectFolderId);
-    }
-
-    let currentParentId = notesRoot.id;
-    for (let i = 0; i < relativePathParts.length; i++) {
-      const partName = relativePathParts[i];
-      let sub = await DriveAPI.findFolder(partName, currentParentId);
-      if (!sub) {
-        sub = await DriveAPI.createFolder(partName, 'Mirrored subfolder for ' + partName, currentParentId);
-      }
-      currentParentId = sub.id;
-    }
+async ensureMatchingMarkdownFile(projectFolderId, pdfFileName, relativePathParts) {
+let notesRoot = await DriveAPI.findFolder('notes', projectFolderId);
+if (!notesRoot) {
+notesRoot = await DriveAPI.createFolder('notes', 'Mirrored Markdown notes for PDFs', projectFolderId);
+}
+let currentParentId = notesRoot.id;
+for (let i = 0; i < relativePathParts.length; i++) {
+const partName = relativePathParts[i];
+let sub = await DriveAPI.findFolder(partName, currentParentId);
+if (!sub) {
+sub = await DriveAPI.createFolder(partName, 'Mirrored subfolder for ' + partName, currentParentId);
+}
+currentParentId = sub.id;
+}
 
 const baseName = pdfFileName.replace(/.pdf$/i, '');
 const mdFileName = baseName + '.md';
@@ -273,12 +283,12 @@ const starterMd =
 '## Key Takeaways\n- \n\n' +
 '## Detailed Notes\n- \n\n' +
 '## Action Items / Questions\n- [ ] \n';
+
 mdFile = await DriveAPI.createFile(currentParentId, mdFileName, 'text/markdown', starterMd);
 TemplateManager.fileContentCache[mdFile.id] = starterMd;
 }
 return mdFile;
 },
-
 async openPdfWithNotes(pdfFile, relativePathParts) {
 const projectFolderId = TemplateManager.activeFolderId;
 if (!projectFolderId) return;
@@ -287,6 +297,7 @@ const pdfPane = document.getElementById('pdf-reader-pane');
 const resizer = document.getElementById('pdf-split-resizer');
 const pdfTitle = document.getElementById('pdf-reader-title');
 const pdfFrame = document.getElementById('pdf-viewer-frame');
+
 try {
 if (feedbackEl) feedbackEl.textContent = 'Opening PDF & notes...';
 const pdfRes = await driveFetch(FILES_API + '/' + pdfFile.id + '?alt=media', { cache: 'no-store' });
@@ -296,11 +307,11 @@ URL.revokeObjectURL(this.currentPdfBlobUrl);
 }
 this.currentPdfBlobUrl = URL.createObjectURL(new Blob([pdfBlob], { type: 'application/pdf' }));
 this.resetSplitLayout();
-
 if (pdfTitle) pdfTitle.textContent = '📕 ' + pdfFile.name;
 if (pdfFrame) pdfFrame.src = this.currentPdfBlobUrl;
 if (pdfPane) pdfPane.style.display = 'flex';
 if (resizer) resizer.style.display = 'flex';
+
 const mdFile = await this.ensureMatchingMarkdownFile(projectFolderId, pdfFile.name, relativePathParts);
 TemplateManager.activeFile = mdFile;
 TemplateManager.activeFileId = mdFile.id;
@@ -309,12 +320,12 @@ const mdRes = await driveFetch(FILES_API + '/' + mdFile.id + '?alt=media', { cac
 TemplateManager.fileContentCache[mdFile.id] = await mdRes.text();
 }
 TemplateManager.currentRawContent = TemplateManager.fileContentCache[mdFile.id];
-
 const breadcrumbCurrent = document.getElementById('breadcrumb-current');
 if (breadcrumbCurrent) {
 const subPath = relativePathParts.length ? ' / ' + relativePathParts.join(' / ') : '';
 breadcrumbCurrent.textContent = TemplateManager.activeFolderName + subPath + ' / ' + mdFile.name;
 }
+
 if (feedbackEl) feedbackEl.textContent = '';
 await EditorManager.enterEditMode();
 } catch (err) {
@@ -327,14 +338,16 @@ async closePdfSplitView() {
 const pdfPane = document.getElementById('pdf-reader-pane');
 const resizer = document.getElementById('pdf-split-resizer');
 const editorPane = document.getElementById('editor-pane');
+const previewPanel = document.getElementById('live-preview-panel');
 const pdfFrame = document.getElementById('pdf-viewer-frame');
 
 if (pdfPane) {
 pdfPane.style.display = 'none';
-pdfPane.classList.remove('pane-collapsed');
+pdfPane.classList.remove('pane-collapsed', 'pdf-expanded');
 }
 if (resizer) resizer.style.display = 'none';
 if (editorPane) editorPane.classList.remove('pane-collapsed');
+if (previewPanel) previewPanel.classList.remove('pane-collapsed');
 if (pdfFrame) pdfFrame.src = 'about:blank';
 if (this.currentPdfBlobUrl) {
 URL.revokeObjectURL(this.currentPdfBlobUrl);
@@ -343,11 +356,10 @@ this.currentPdfBlobUrl = null;
 if (EditorManager.isEditing) {
 await EditorManager.exitEditMode(false);
 }
+
 if (TemplateManager.activeFolder) {
 await TemplateManager.openSubfolder(TemplateManager.activeFolder, null, null, false);
 }
 }
 };
 PdfManager.init();
-
-

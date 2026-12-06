@@ -763,6 +763,18 @@ gap: 0.5rem;
   display: none !important;
 }
 
+/* When the Markdown editor is collapsed, let the PDF expand to fill the full width */
+#editor-container:has(#editor-pane.pane-collapsed) .pdf-reader-pane,
+.pdf-reader-pane.pdf-expanded {
+  flex: 1 1 auto !important;
+  width: 100%;
+}
+
+.live-preview-panel.pane-collapsed {
+  display: none !important;
+}
+
+
 .pdf-reader-header {
   height: 36px;
   padding: 0 0.75rem;
