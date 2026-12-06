@@ -77,9 +77,10 @@ const DriveManager = {
 
       await this.refreshFolderList();
 
-      for (let j = 0; j < workspaceFolders.length; j++) {
-        await TemplateManager.listFolderFiles(workspaceFolders[j].id);
-      }
+      // Fetch file lists for all subfolders in parallel for fast startup
+      await Promise.all(workspaceFolders.map(function (folder) {
+        return TemplateManager.listFolderFiles(folder.id, true);
+      }));
       this.renderSidebarTree();
 
       statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "ontrack". Click a folder to open it.';
@@ -99,7 +100,7 @@ const DriveManager = {
   openWorkspaceFolder(folder, specificFileId) {
     const self = this;
     document.body.classList.add('workspace-active');
-    TemplateManager.openSubfolder(folder, this.getFallbackPath(folder.name), specificFileId).then(function () {
+    TemplateManager.openSubfolder(folder, this.getFallbackPath(folder.name), specificFileId, false).then(function () {
       self.renderBreadcrumbDropdown();
       self.renderSidebarTree();
     });

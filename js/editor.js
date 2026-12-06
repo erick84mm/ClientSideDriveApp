@@ -52,10 +52,8 @@ const EditorManager = {
         const fileName = TemplateManager.activeFile.name;
         const currentVal = editorEl.value;
 
-        // 1. Write every keystroke to IndexedDB immediately (0 network requests)
         StorageDB.saveDraft(fileId, fileName, currentVal).catch(console.error);
 
-        // 2. Record a local revision snapshot 2 seconds after a pause in typing
         clearTimeout(self.revisionTimer);
         self.revisionTimer = setTimeout(function () {
           StorageDB.addRevision(fileId, fileName, currentVal)
@@ -63,7 +61,6 @@ const EditorManager = {
             .catch(console.error);
         }, 2000);
 
-        // 3. Update split-screen live preview if expanded (debounced 250ms)
         const panel = document.getElementById('live-preview-panel');
         if (panel && !panel.classList.contains('collapsed')) {
           clearTimeout(self.previewTimer);
@@ -285,9 +282,11 @@ const EditorManager = {
 
       await DriveAPI.updateFile(TemplateManager.activeFile.id, mimeType, newContent);
       TemplateManager.currentRawContent = newContent;
+      TemplateManager.fileContentCache[TemplateManager.activeFile.id] = newContent;
       await StorageDB.clearDraft(TemplateManager.activeFile.id);
-await StorageDB.addRevision(TemplateManager.activeFile.id, TemplateManager.activeFile.name, newContent);
-if (exitAfterSave) {
+      await StorageDB.addRevision(TemplateManager.activeFile.id, TemplateManager.activeFile.name, newContent);
+
+      if (exitAfterSave) {
 await this.exitEditMode(true);
 } else {
 await this.renderHistoryMenu();

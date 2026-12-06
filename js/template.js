@@ -12,6 +12,7 @@ const TemplateManager = {
   activeFileId: null,
   currentRawContent: '',
   folderFilesCache: {},
+  fileContentCache: {},
 
   async fetchLocalTemplate(templatePath) {
     const res = await fetch(templatePath, { cache: 'no-store' });
@@ -21,7 +22,10 @@ const TemplateManager = {
     return await res.text();
   },
 
-  async listFolderFiles(folderId) {
+  async listFolderFiles(folderId, forceRefresh) {
+    if (!forceRefresh && this.folderFilesCache[folderId]) {
+      return this.folderFilesCache[folderId];
+    }
     const query = "'" + folderId + "' in parents and trashed = false";
     const res = await driveFetch(
       FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType)&orderBy=name',
@@ -37,7 +41,7 @@ const TemplateManager = {
     return viewable;
   },
 
-  async openSubfolder(folder, fallbackTemplatePath, specificFileId) {
+  async openSubfolder(folder, fallbackTemplatePath, specificFileId, forceRefresh) {
     if (typeof EditorManager !== 'undefined' && EditorManager.isEditing) {
       await EditorManager.exitEditMode(false);
     }
@@ -52,17 +56,31 @@ const TemplateManager = {
       viewerFrame.style.display = 'block';
     }
 
+    const isSameFolder = this.activeFolderId === folder.id && !forceRefresh;
     this.activeFolder = folder;
     this.activeFolderId = folder.id;
     this.activeFolderName = folder.name;
+
     if (breadcrumbCurrent) {
       breadcrumbCurrent.textContent = folder.name;
     }
 
     try {
-      const viewableFiles = await this.listFolderFiles(folder.id);
-      if (fileTabs) {
+      const viewableFiles = await this.listFolderFiles(folder.id, forceRefresh);
+
+      if (!isSameFolder && fileTabs) {
         fileTabs.innerHTML = '';
+        const self = this;
+        viewableFiles.forEach(function (file) {
+          const tab = document.createElement('button');
+          tab.className = 'file-tab';
+          tab.dataset.fileId = file.id;
+          tab.textContent = file.name;
+          tab.onclick = function () {
+            self.selectFile(file, folder.name);
+          };
+          fileTabs.appendChild(tab);
+        });
       }
 
       if (viewableFiles.length === 0) {
@@ -75,8 +93,10 @@ const TemplateManager = {
         }
         if (fallbackTemplatePath) {
           const tplHtml = await this.fetchLocalTemplate(fallbackTemplatePath);
+          viewerFrame.removeAttribute('srcdoc');
           viewerFrame.srcdoc = tplHtml;
         } else {
+          viewerFrame.removeAttribute('srcdoc');
           viewerFrame.srcdoc =
             '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#475569;">' +
             '<h2>Empty Folder</h2><p>Click <strong>+ New</strong> in the top bar to create your first <code>.md</code> or <code>.html</code> file.</p>' +
@@ -84,20 +104,6 @@ const TemplateManager = {
         }
         return;
       }
-
-      const self = this;
-      viewableFiles.forEach(function (file) {
-        const tab = document.createElement('button');
-        tab.className = 'file-tab';
-        tab.dataset.fileId = file.id;
-        tab.textContent = file.name;
-        tab.onclick = function () {
-          self.selectFile(file, folder.name);
-        };
-        if (fileTabs) {
-          fileTabs.appendChild(tab);
-        }
-      });
 
       let targetFile = null;
       if (specificFileId) {
@@ -113,6 +119,7 @@ const TemplateManager = {
 
       await this.selectFile(targetFile, folder.name);
     } catch (err) {
+      viewerFrame.removeAttribute('srcdoc');
       viewerFrame.srcdoc =
         '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#b91c1c;">' +
         '<h3>Error loading folder</h3><p>' + err.message + '</p></body></html>';
@@ -145,11 +152,37 @@ const TemplateManager = {
   },
 
   async renderDriveFile(file, folderName) {
+    if (Object.prototype.hasOwnProperty.call(this.fileContentCache, file.id)) {
+      const cachedText = this.fileContentCache[file.id];
+      this.currentRawContent = cachedText;
+      this.renderContentToFrame(file.name, cachedText, 'viewer-frame');
+      this.refreshFileInBackground(file);
+      return;
+    }
+
     const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media', { cache: 'no-store' });
     const rawText = await contentRes.text();
+    this.fileContentCache[file.id] = rawText;
     this.currentRawContent = rawText;
     this.renderContentToFrame(file.name, rawText, 'viewer-frame');
   },
+
+  async refreshFileInBackground(file) {
+    try {
+      const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media', { cache: 'no-store' });
+      const freshText = await contentRes.text();
+      if (this.fileContentCache[file.id] !== freshText) {
+        this.fileContentCache[file.id] = freshText;
+        if (this.activeFileId === file.id && (!EditorManager || !EditorManager.isEditing)) {
+          this.currentRawContent = freshText;
+          this.renderContentToFrame(file.name, freshText, 'viewer-frame');
+        }
+      }
+    } catch (err) {
+      console.warn('Background file sync skipped:', err.message);
+    }
+  },
+
   renderContentToFrame(fileName, rawText, targetFrameId) {
     const viewerFrame = document.getElementById(targetFrameId || 'viewer-frame');
     if (!viewerFrame) return;
@@ -176,10 +209,8 @@ const TemplateManager = {
         '</body></html>';
     }
 
-    // Force Chromium to repaint srcdoc cleanly after display toggles
     viewerFrame.removeAttribute('srcdoc');
     viewerFrame.srcdoc = finalHtml;
   }
-
 };
 

@@ -148,10 +148,11 @@ const ModalManager = {
         starterContent
       );
 
+      TemplateManager.fileContentCache[createdFile.id] = starterContent;
       if (modal) modal.style.display = 'none';
 
-      await TemplateManager.openSubfolder(TemplateManager.activeFolder, null, createdFile.id);
-      EditorManager.enterEditMode();
+      await TemplateManager.openSubfolder(TemplateManager.activeFolder, null, createdFile.id, true);
+      await EditorManager.enterEditMode();
     } catch (err) {
       alert('Failed to create file: ' + err.message);
       console.error(err);
@@ -273,7 +274,8 @@ const ModalManager = {
       }
 
       await DriveAPI.trashFile(file.id);
-      await TemplateManager.openSubfolder(TemplateManager.activeFolder, null, null);
+      delete TemplateManager.fileContentCache[file.id];
+      await TemplateManager.openSubfolder(TemplateManager.activeFolder, null, null, true);
     } catch (err) {
       alert('Failed to delete file: ' + err.message);
       console.error(err);
@@ -287,4 +289,3 @@ const ModalManager = {
 };
 
 ModalManager.init();
-
