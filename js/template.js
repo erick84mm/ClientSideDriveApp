@@ -6,8 +6,134 @@ document.head.appendChild(markedScript);
 
 const TemplateManager = {
   activeFolderId: null,
+  activeFolderName: null,
+  activeFile: null,
   activeFileId: null,
+  currentRawContent: '',
+  isEditing: false,
   folderFilesCache: {},
+
+  initEditorControls() {
+    const self = this;
+    const editBtn = document.getElementById('edit-btn');
+    const saveBtn = document.getElementById('save-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+    const editorEl = document.getElementById('code-editor');
+
+    if (editBtn) {
+      editBtn.onclick = function () {
+        self.enterEditMode();
+      };
+    }
+
+    if (cancelBtn) {
+      cancelBtn.onclick = function () {
+        self.exitEditMode(false);
+      };
+    }
+
+    if (saveBtn) {
+      saveBtn.onclick = function () {
+        self.saveCurrentFile();
+      };
+    }
+
+    if (editorEl) {
+      editorEl.addEventListener('keydown', function (e) {
+        // Support Ctrl+S / Cmd+S shortcut while editing
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          self.saveCurrentFile();
+        }
+        // Support Tab indentation inside editor
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = editorEl.selectionStart;
+          const end = editorEl.selectionEnd;
+          editorEl.value = editorEl.value.substring(0, start) + '  ' + editorEl.value.substring(end);
+          editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+        }
+      });
+    }
+  },
+
+  enterEditMode() {
+    if (!this.activeFile) return;
+    this.isEditing = true;
+
+    const viewerFrame = document.getElementById('viewer-frame');
+    const editorContainer = document.getElementById('editor-container');
+    const codeEditor = document.getElementById('code-editor');
+    const editBtn = document.getElementById('edit-btn');
+    const saveBtn = document.getElementById('save-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+
+    codeEditor.value = this.currentRawContent;
+    viewerFrame.style.display = 'none';
+    editorContainer.style.display = 'flex';
+
+    editBtn.style.display = 'none';
+    saveBtn.style.display = 'inline-block';
+    cancelBtn.style.display = 'inline-block';
+    codeEditor.focus();
+  },
+
+  exitEditMode(rerenderFromCache) {
+    this.isEditing = false;
+
+    const viewerFrame = document.getElementById('viewer-frame');
+    const editorContainer = document.getElementById('editor-container');
+    const editBtn = document.getElementById('edit-btn');
+    const saveBtn = document.getElementById('save-btn');
+    const cancelBtn = document.getElementById('cancel-btn');
+
+    editorContainer.style.display = 'none';
+    viewerFrame.style.display = 'block';
+
+    editBtn.style.display = this.activeFile ? 'inline-block' : 'none';
+    saveBtn.style.display = 'none';
+    cancelBtn.style.display = 'none';
+
+    if (rerenderFromCache && this.activeFile) {
+      this.renderContentToFrame(this.activeFile.name, this.currentRawContent);
+    }
+  },
+
+  async saveCurrentFile() {
+    if (!this.activeFile || !this.isEditing) return;
+
+    const saveBtn = document.getElementById('save-btn');
+    const feedbackEl = document.getElementById('save-feedback');
+    const codeEditor = document.getElementById('code-editor');
+    const newContent = codeEditor.value;
+
+    const mimeType = this.activeFile.name.toLowerCase().endsWith('.md')
+      ? 'text/markdown'
+      : 'text/html';
+
+    try {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      if (feedbackEl) feedbackEl.textContent = '';
+
+      await DriveManager.updateFileContent(this.activeFile.id, mimeType, newContent);
+      this.currentRawContent = newContent;
+      this.exitEditMode(true);
+
+      if (feedbackEl) {
+        feedbackEl.textContent = 'Saved ✓';
+        setTimeout(function () {
+          feedbackEl.textContent = '';
+        }, 2500);
+      }
+    } catch (err) {
+      alert('Failed to save file: ' + err.message);
+      console.error(err);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save';
+    }
+  },
 
   async fetchLocalTemplate(templatePath) {
     const res = await fetch(templatePath);
@@ -33,11 +159,15 @@ const TemplateManager = {
   },
 
   async openSubfolder(folder, fallbackTemplatePath, specificFileId) {
+    this.exitEditMode(false);
+
     const breadcrumbCurrent = document.getElementById('breadcrumb-current');
     const fileTabs = document.getElementById('file-tabs');
     const viewerFrame = document.getElementById('viewer-frame');
+    const editBtn = document.getElementById('edit-btn');
 
     this.activeFolderId = folder.id;
+    this.activeFolderName = folder.name;
     if (breadcrumbCurrent) {
       breadcrumbCurrent.textContent = folder.name;
     }
@@ -49,7 +179,9 @@ const TemplateManager = {
       }
 
       if (viewableFiles.length === 0) {
+        this.activeFile = null;
         this.activeFileId = null;
+        if (editBtn) editBtn.style.display = 'none';
         if (typeof DriveManager !== 'undefined') {
           DriveManager.renderSidebarTree();
         }
@@ -96,7 +228,14 @@ const TemplateManager = {
   },
 
   async selectFile(file, folderName) {
+    this.exitEditMode(false);
+    this.activeFile = file;
     this.activeFileId = file.id;
+
+    const editBtn = document.getElementById('edit-btn');
+    if (editBtn) {
+      editBtn.style.display = 'inline-block';
+    }
 
     document.querySelectorAll('.file-tab').forEach(function (t) {
       t.classList.toggle('active', t.dataset.fileId === file.id);
@@ -110,11 +249,16 @@ const TemplateManager = {
   },
 
   async renderDriveFile(file, folderName) {
-    const viewerFrame = document.getElementById('viewer-frame');
     const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media');
     const rawText = await contentRes.text();
+    this.currentRawContent = rawText;
+    this.renderContentToFrame(file.name, rawText);
+  },
 
-    if (file.name.toLowerCase().endsWith('.md')) {
+  renderContentToFrame(fileName, rawText) {
+    const viewerFrame = document.getElementById('viewer-frame');
+
+    if (fileName.toLowerCase().endsWith('.md')) {
       const renderedHtml = typeof marked !== 'undefined'
         ? marked.parse(rawText)
         : '<pre>' + rawText.replace(/</g, '&lt;') + '</pre>';
@@ -133,4 +277,6 @@ const TemplateManager = {
     }
   }
 };
+
+TemplateManager.initEditorControls();
 

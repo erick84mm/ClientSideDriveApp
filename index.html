@@ -55,13 +55,28 @@
 
         <div class="breadcrumb-right">
           <div id="file-tabs" class="file-tabs"></div>
+
+          <!-- Edit / Save / Cancel Controls -->
+          <div id="editor-actions" class="editor-actions">
+            <span id="save-feedback" class="save-feedback"></span>
+            <button id="edit-btn" class="action-btn" title="Edit current file">Edit</button>
+            <button id="save-btn" class="action-btn primary" style="display:none;" title="Save changes to Google Drive (Ctrl+S)">Save</button>
+            <button id="cancel-btn" class="action-btn" style="display:none;" title="Discard changes">Cancel</button>
+          </div>
+
           <button id="compact-auth-btn" class="compact-auth-btn" title="Google Drive Connection Status">
             <span class="status-dot disconnected" aria-hidden="true"></span>
           </button>
         </div>
       </nav>
 
-      <iframe id="viewer-frame" sandbox="allow-same-origin"></iframe>
+      <!-- Live Preview Iframe -->
+      <iframe id="viewer-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+
+      <!-- Full-Height In-Browser Editor -->
+      <div id="editor-container" class="editor-container" style="display:none;">
+        <textarea id="code-editor" spellcheck="false" placeholder="Write HTML or Markdown here..."></textarea>
+      </div>
     </div>
   </div>
 

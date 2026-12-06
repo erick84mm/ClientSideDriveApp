@@ -77,6 +77,23 @@ const DriveManager = {
     return await res.json();
   },
 
+  async updateFileContent(fileId, mimeType, content) {
+    const metadata = { mimeType: mimeType };
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+    form.append('file', new Blob([content], { type: mimeType }));
+
+    const res = await driveFetch(
+      GOOGLE_APIS + '/upload/drive/v3/files/' + fileId + '?uploadType=multipart',
+      {
+        method: 'PATCH',
+        body: form
+      }
+    );
+    return await res.json();
+  },
+
+
   async initWorkspace() {
     const statusEl = document.getElementById('status');
     try {
