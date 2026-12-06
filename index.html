@@ -8,30 +8,64 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header>
-    <div class="header-left">
-      <h1 id="app-title">OnTrack Drive Workspace</h1>
-    </div>
-    <div class="header-right">
-      <button id="auth-btn" class="auth-btn" title="Sign in with Google">
-        <span id="status-dot" class="status-dot disconnected" aria-hidden="true"></span>
-        <span id="auth-label">Sign in with Google</span>
-      </button>
-    </div>
+  <!-- Landing / Dashboard Header (Hidden when a subfolder is active) -->
+  <header id="landing-header">
+    <h1 id="app-title">OnTrack Drive Workspace</h1>
+    <button id="auth-btn" class="auth-btn" title="Sign in with Google">
+      <span class="status-dot disconnected" aria-hidden="true"></span>
+      <span id="auth-label">Sign in with Google</span>
+    </button>
   </header>
 
   <div id="status">Sign in to load or initialize your <strong>ontrack</strong> Drive workspace.</div>
 
+  <!-- Dashboard Folder Cards (Hidden when a subfolder is active) -->
   <div id="folder-grid" class="grid"></div>
 
-  <div id="viewer-container">
-    <div id="viewer-header">
-      <span id="viewer-title">Selected Folder</span>
-      <div id="file-tabs"></div>
+  <!-- Maximized Workspace Shell (Shown when a subfolder is selected) -->
+  <div id="workspace-shell">
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-logo">
+          <span class="logo-badge">OT</span>
+          <span class="logo-text">OnTrack</span>
+        </div>
+        <button id="sidebar-close-btn" class="icon-btn" title="Hide sidebar" aria-label="Hide sidebar">«</button>
+      </div>
+      <div id="sidebar-tree" class="sidebar-tree"></div>
+    </aside>
+
+    <!-- Main Full-Height Content Area -->
+    <div class="workspace-main">
+      <!-- Single Compact Breadcrumb Top Bar -->
+      <nav id="breadcrumb-bar" class="breadcrumb-bar">
+        <div class="breadcrumb-left">
+          <button id="sidebar-open-btn" class="icon-btn" title="Show sidebar" aria-label="Show sidebar">☰</button>
+
+          <div class="breadcrumb-nav">
+            <div class="breadcrumb-dropdown">
+              <button id="breadcrumb-root" class="crumb-root" title="Return to dashboard (Hover to switch folders)">ontrack</button>
+              <div id="breadcrumb-menu" class="dropdown-menu"></div>
+            </div>
+            <span class="crumb-sep">/</span>
+            <span id="breadcrumb-current" class="crumb-current">Research</span>
+          </div>
+        </div>
+
+        <div class="breadcrumb-right">
+          <div id="file-tabs" class="file-tabs"></div>
+          <button id="compact-auth-btn" class="compact-auth-btn" title="Google Drive Connection Status">
+            <span class="status-dot disconnected" aria-hidden="true"></span>
+          </button>
+        </div>
+      </nav>
+
+      <iframe id="viewer-frame" sandbox="allow-same-origin"></iframe>
     </div>
-    <iframe id="viewer-frame" sandbox="allow-same-origin"></iframe>
   </div>
 
+  <script src="js/drive.js"></script>
   <script src="js/template.js"></script>
   <script src="js/main.js"></script>
 </body>

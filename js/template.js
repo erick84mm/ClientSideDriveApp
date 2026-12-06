@@ -1,12 +1,14 @@
 const MARKED_URL = 'https://' + ['cdn', 'jsdelivr', 'net'].join('.') + '/npm/marked/marked.min.js';
 
-// Load Marked.js dynamically for Markdown rendering
 const markedScript = document.createElement('script');
 markedScript.src = MARKED_URL;
 document.head.appendChild(markedScript);
 
 const TemplateManager = {
-  // Fetch starter HTML from your local /templates/ folder
+  activeFolderId: null,
+  activeFileId: null,
+  folderFilesCache: {},
+
   async fetchLocalTemplate(templatePath) {
     const res = await fetch(templatePath);
     if (!res.ok) {
@@ -15,85 +17,100 @@ const TemplateManager = {
     return await res.text();
   },
 
-  // Load files from a Drive subfolder; falls back to local template if index.html is missing
-  async openSubfolder(folder, fallbackTemplatePath) {
-    const statusEl = document.getElementById('status');
-    const viewerContainer = document.getElementById('viewer-container');
-    const viewerTitle = document.getElementById('viewer-title');
+  async listFolderFiles(folderId) {
+    const query = "'" + folderId + "' in parents and trashed = false";
+    const res = await driveFetch(
+      FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType)&orderBy=name'
+    );
+    const data = await res.json();
+    const files = Array.isArray(data.files) ? data.files : [];
+    const viewable = files.filter(function (f) {
+      const lower = f.name.toLowerCase();
+      return lower.endsWith('.html') || lower.endsWith('.md');
+    });
+    this.folderFilesCache[folderId] = viewable;
+    return viewable;
+  },
+
+  async openSubfolder(folder, fallbackTemplatePath, specificFileId) {
+    const breadcrumbCurrent = document.getElementById('breadcrumb-current');
     const fileTabs = document.getElementById('file-tabs');
     const viewerFrame = document.getElementById('viewer-frame');
 
-    statusEl.textContent = 'Loading files from "' + folder.name + '"...';
+    this.activeFolderId = folder.id;
+    if (breadcrumbCurrent) {
+      breadcrumbCurrent.textContent = folder.name;
+    }
 
     try {
-      const query = "'" + folder.id + "' in parents and trashed = false";
-      const res = await driveFetch(
-        FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType)&orderBy=name'
-      );
-      const data = await res.json();
-      const files = Array.isArray(data.files) ? data.files : [];
+      const viewableFiles = await this.listFolderFiles(folder.id);
+      if (fileTabs) {
+        fileTabs.innerHTML = '';
+      }
 
-      viewerContainer.style.display = 'block';
-      viewerTitle.textContent = '📁 ontrack / ' + folder.name;
-      fileTabs.innerHTML = '';
-
-      const viewableFiles = files.filter(function (f) {
-        const lower = f.name.toLowerCase();
-        return lower.endsWith('.html') || lower.endsWith('.md');
-      });
-
-      // Fallback: if no .html or .md exists in Drive folder, render local template
       if (viewableFiles.length === 0) {
+        this.activeFileId = null;
+        if (typeof DriveManager !== 'undefined') {
+          DriveManager.renderSidebarTree();
+        }
         if (fallbackTemplatePath) {
           const tplHtml = await this.fetchLocalTemplate(fallbackTemplatePath);
           viewerFrame.srcdoc = tplHtml;
-          statusEl.textContent = 'Loaded local fallback template for "' + folder.name + '".';
         } else {
           viewerFrame.srcdoc = '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;"><h2>Empty Folder</h2><p>No .html or .md files found in ' + folder.name + '.</p></body></html>';
-          statusEl.textContent = 'No .html or .md files found inside "' + folder.name + '".';
         }
         return;
       }
 
-      // Build tabs for all .html and .md files inside the Drive subfolder
       const self = this;
       viewableFiles.forEach(function (file) {
         const tab = document.createElement('button');
         tab.className = 'file-tab';
+        tab.dataset.fileId = file.id;
         tab.textContent = file.name;
         tab.onclick = function () {
-          document.querySelectorAll('.file-tab').forEach(function (t) {
-            t.classList.remove('active');
-          });
-          tab.classList.add('active');
-          self.renderDriveFile(file, folder.name);
+          self.selectFile(file, folder.name);
         };
-        fileTabs.appendChild(tab);
+        if (fileTabs) {
+          fileTabs.appendChild(tab);
+        }
       });
 
-      // Default to index.html if present, otherwise first viewable file
-      let defaultFile = viewableFiles.find(function (f) {
-        return f.name.toLowerCase() === 'index.html';
-      });
-      if (!defaultFile) {
-        defaultFile = viewableFiles[0];
+      let targetFile = null;
+      if (specificFileId) {
+        targetFile = viewableFiles.find(function (f) {
+          return f.id === specificFileId;
+        });
+      }
+      if (!targetFile) {
+        targetFile = viewableFiles.find(function (f) {
+          return f.name.toLowerCase() === 'index.html';
+        }) || viewableFiles[0];
       }
 
-      const defaultIndex = viewableFiles.indexOf(defaultFile);
-      fileTabs.children[defaultIndex].classList.add('active');
-      await this.renderDriveFile(defaultFile, folder.name);
+      await this.selectFile(targetFile, folder.name);
     } catch (err) {
-      statusEl.textContent = 'Error loading folder: ' + err.message;
+      viewerFrame.srcdoc = '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#b91c1c;"><h3>Error loading folder</h3><p>' + err.message + '</p></body></html>';
       console.error(err);
     }
   },
 
-  // Fetch file content from Google Drive and render HTML or Markdown into the iframe
-  async renderDriveFile(file, folderName) {
-    const statusEl = document.getElementById('status');
-    const viewerFrame = document.getElementById('viewer-frame');
-    statusEl.textContent = 'Rendering ' + file.name + ' from "' + folderName + '"...';
+  async selectFile(file, folderName) {
+    this.activeFileId = file.id;
 
+    document.querySelectorAll('.file-tab').forEach(function (t) {
+      t.classList.toggle('active', t.dataset.fileId === file.id);
+    });
+
+    if (typeof DriveManager !== 'undefined') {
+      DriveManager.renderSidebarTree();
+    }
+
+    await this.renderDriveFile(file, folderName);
+  },
+
+  async renderDriveFile(file, folderName) {
+    const viewerFrame = document.getElementById('viewer-frame');
     const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media');
     const rawText = await contentRes.text();
 
@@ -104,7 +121,7 @@ const TemplateManager = {
 
       viewerFrame.srcdoc =
         '<!DOCTYPE html><html><head><style>' +
-        'body{font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#1e293b;max-width:760px;margin:0 auto;padding:28px 24px;}' +
+        'body{font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#1e293b;max-width:800px;margin:0 auto;padding:28px 24px;}' +
         'h1,h2,h3{color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:0.3em;}' +
         'code{background:#f1f5f9;padding:0.2em 0.4em;border-radius:4px;font-size:0.9em;}' +
         'pre{background:#0f172a;color:#f8fafc;padding:1rem;border-radius:8px;overflow-x:auto;}' +
@@ -114,8 +131,6 @@ const TemplateManager = {
     } else {
       viewerFrame.srcdoc = rawText;
     }
-
-    statusEl.textContent = 'Viewing ' + file.name + ' inside "' + folderName + '".';
   }
 };
 

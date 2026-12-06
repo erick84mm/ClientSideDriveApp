@@ -9,26 +9,23 @@ body {
   padding: 2rem 1rem;
   background: #f8fafc;
   color: #0f172a;
-  transition: padding 0.2s ease;
 }
 
-header {
+/* Landing Header */
+#landing-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid #e2e8f0;
-  transition: margin 0.2s ease, padding 0.2s ease;
 }
 
-header h1 {
+#landing-header h1 {
   margin: 0;
   font-size: 1.5rem;
-  transition: font-size 0.2s ease;
 }
 
-/* Auth button & status circle */
 .auth-btn {
   display: inline-flex;
   align-items: center;
@@ -41,7 +38,6 @@ header h1 {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .auth-btn:hover {
@@ -54,7 +50,6 @@ header h1 {
   border-radius: 50%;
   display: inline-block;
   flex-shrink: 0;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .status-dot.disconnected {
@@ -73,12 +68,11 @@ header h1 {
   margin-bottom: 1.5rem;
 }
 
-/* Default expanded grid */
+/* Dashboard Cards */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 1rem;
-  margin-bottom: 2rem;
 }
 
 .folder-card {
@@ -88,18 +82,13 @@ header h1 {
   padding: 1.25rem;
   text-align: left;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
 
 .folder-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.06);
   border-color: #2563eb;
-}
-
-.folder-card.active {
-  border: 2px solid #2563eb;
-  background: #eff6ff;
 }
 
 .folder-card h3 {
@@ -123,109 +112,295 @@ header h1 {
 }
 
 /* =========================================================
-   COMPACT MODE (Applied to <body> when a folder is selected)
+   MAXIMIZED WORKSPACE MODE
    ========================================================= */
-body.compact-mode {
-  padding-top: 1rem;
-}
-
-body.compact-mode header {
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.65rem;
-}
-
-body.compact-mode header h1 {
-  font-size: 1.05rem;
-  color: #334155;
-}
-
-/* Minimize auth button to just the green/red circle */
-body.compact-mode .auth-btn {
-  background: transparent;
-  padding: 0.35rem;
-  border-radius: 50%;
-  border: 1px solid #cbd5e1;
-}
-
-body.compact-mode .auth-btn:hover {
-  background: #f1f5f9;
-}
-
-body.compact-mode #auth-label {
-  display: none;
-}
-
-body.compact-mode .status-dot {
-  width: 13px;
-  height: 13px;
-}
-
-body.compact-mode #status {
-  font-size: 0.8rem;
-  margin-bottom: 0.75rem;
-}
-
-/* Turn folder grid into a compact horizontal pill bar at the top */
-body.compact-mode .grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-body.compact-mode .folder-card {
-  padding: 0.4rem 0.85rem;
-  border-radius: 999px;
-  transform: none;
-  box-shadow: none;
-}
-
-body.compact-mode .folder-card h3 {
+body.workspace-active {
+  max-width: none;
   margin: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-body.compact-mode .folder-card p,
-body.compact-mode .folder-card .meta {
-  display: none;
-}
-
-/* Viewer container */
-#viewer-container {
-  display: none;
-  background: white;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
+  padding: 0;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  height: 100vh;
 }
 
-#viewer-header {
+body.workspace-active #landing-header,
+body.workspace-active #status,
+body.workspace-active #folder-grid {
+  display: none;
+}
+
+#workspace-shell {
+  display: none;
+  width: 100vw;
+  height: 100vh;
+}
+
+body.workspace-active #workspace-shell {
+  display: flex;
+}
+
+/* Left Collapsible Sidebar */
+.sidebar {
+  width: 240px;
   background: #f1f5f9;
-  padding: 0.75rem 1.25rem;
+  border-right: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: width 0.2s ease, opacity 0.2s ease;
+  overflow: hidden;
+}
+
+.sidebar.collapsed {
+  width: 0;
+  border-right: none;
+}
+
+.sidebar-top {
+  height: 44px;
+  padding: 0 0.75rem;
   border-bottom: 1px solid #cbd5e1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.logo-badge {
+  background: #2563eb;
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.2rem 0.4rem;
+  border-radius: 5px;
+  letter-spacing: 0.03em;
+}
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #475569;
+  font-size: 1rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.icon-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.sidebar-tree {
+  padding: 0.65rem 0.5rem;
+  overflow-y: auto;
+  flex: 1;
+  white-space: nowrap;
+}
+
+.tree-folder {
+  margin-bottom: 0.35rem;
+}
+
+.tree-folder-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0.38rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tree-folder-btn:hover {
+  background: #e2e8f0;
+}
+
+.tree-folder-btn.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.tree-files {
+  padding-left: 1.15rem;
+  margin-top: 0.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.tree-file-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0.28rem 0.5rem;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  color: #475569;
+  cursor: pointer;
+}
+
+.tree-file-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.tree-file-btn.active {
+  background: #2563eb;
+  color: white;
   font-weight: 600;
 }
 
-#file-tabs {
+/* Main Workspace Area */
+.workspace-main {
+  flex: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  flex-direction: column;
+  min-width: 0;
+  background: white;
+}
+
+/* Single Compact Breadcrumb Top Bar */
+.breadcrumb-bar {
+  height: 44px;
+  background: #f8fafc;
+  border-bottom: 1px solid #cbd5e1;
+  padding: 0 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.breadcrumb-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Hide open button when sidebar is already visible */
+body:not(.sidebar-is-collapsed) #sidebar-open-btn {
+  display: none;
+}
+
+.breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+}
+
+.breadcrumb-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.crumb-root {
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0.45rem;
+  border-radius: 5px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.crumb-root:hover {
+  background: #eff6ff;
+  text-decoration: underline;
+}
+
+/* Hover Dropdown Menu for Switching Top Folders */
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 170px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  padding: 0.35rem;
+  z-index: 100;
+}
+
+.breadcrumb-dropdown:hover .dropdown-menu {
+  display: block;
+}
+
+.dropdown-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0.4rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  color: #1e293b;
+  cursor: pointer;
+  display: block;
+}
+
+.dropdown-item:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.dropdown-item.active {
+  font-weight: 700;
+  color: #2563eb;
+  background: #f1f5f9;
+}
+
+.crumb-sep {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.crumb-current {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* Right Side of Breadcrumb Bar: File Tabs + Status Circle */
+.breadcrumb-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.file-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .file-tab {
   background: white;
   color: #334155;
   border: 1px solid #cbd5e1;
-  padding: 0.35rem 0.75rem;
+  padding: 0.25rem 0.65rem;
   border-radius: 6px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -240,10 +415,25 @@ body.compact-mode .folder-card .meta {
   border-color: #2563eb;
 }
 
+.compact-auth-btn {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  padding: 0.3rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.compact-auth-btn:hover {
+  background: #e2e8f0;
+}
+
 #viewer-frame {
+  flex: 1;
   width: 100%;
-  height: calc(100vh - 210px);
-  min-height: 520px;
+  height: calc(100vh - 44px);
   border: none;
   display: block;
 }
