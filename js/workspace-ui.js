@@ -205,7 +205,7 @@ const DriveManager = {
       renameBtn.textContent = '✎';
       renameBtn.onclick = function (e) {
         e.stopPropagation();
-		ModalManager.handleRenameFolder(folder);
+        ModalManager.handleRenameFolder(folder);
       };
 
       const deleteBtn = document.createElement('button');
@@ -248,4 +248,5 @@ const DriveManager = {
       tree.appendChild(folderWrap);
     });
   }
+};
 
