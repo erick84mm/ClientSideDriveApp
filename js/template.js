@@ -167,7 +167,7 @@ const TemplateManager = {
     // Automatically append the 2-level PDF subfolder index when viewing index.html
     if (file.name.toLowerCase() === 'index.html' && typeof PdfManager !== 'undefined' && this.activeFolderId) {
       try {
-        const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, false);
+        const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, true);
         const pdfSectionHtml = PdfManager.buildPdfIndexSectionHtml(pdfTree);
         if (pdfSectionHtml) {
           const combinedHtml = rawText.includes('</body>')

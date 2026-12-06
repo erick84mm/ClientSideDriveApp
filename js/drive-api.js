@@ -1,6 +1,9 @@
 const CLIENT_ID = ['645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22', 'apps', 'googleusercontent', 'com'].join('.');
 const GOOGLE_APIS = 'https://' + ['www', 'googleapis', 'com'].join('.');
-const SCOPES = GOOGLE_APIS + '/auth/drive.file';
+const SCOPES = [
+  GOOGLE_APIS + '/auth/drive.file',
+  GOOGLE_APIS + '/auth/drive.item'
+].join(' ');
 const FILES_API = GOOGLE_APIS + '/drive/v3/files';
 const UPLOAD_API = GOOGLE_APIS + '/upload/drive/v3/files?uploadType=multipart';
 
