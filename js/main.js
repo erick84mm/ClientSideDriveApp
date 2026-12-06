@@ -6,7 +6,7 @@ let silentRefreshTimer = null;
 
 function saveSessionToken(token, expiresInSeconds) {
   accessToken = token;
-  const ttl = (expiresInSeconds ? Number(expiresInSeconds) : 3600) - 120; // 2-minute safety buffer
+  const ttl = (expiresInSeconds ? Number(expiresInSeconds) : 3600) - 120;
   const expiresAt = Date.now() + ttl * 1000;
   localStorage.setItem('ontrack_token', token);
   localStorage.setItem('ontrack_token_exp', String(expiresAt));
@@ -32,7 +32,6 @@ function scheduleSilentRefresh(delayMs) {
 
   silentRefreshTimer = setTimeout(function () {
     if (tokenClient) {
-      // Attempt silent token renewal without popup while tab is open
       tokenClient.requestAccessToken({ prompt: '' });
     }
   }, delayMs);
@@ -85,7 +84,7 @@ gisScript.onload = function () {
         saveSessionToken(tokenResponse.access_token, tokenResponse.expires_in);
         setConnectionStatus(true);
         if (!wasConnected || !DriveManager.rootFolderId) {
-          await DriveManager.initWorkspace();
+          await DriveManager.initWorkspace(false);
         }
       } else {
         setConnectionStatus(false);
@@ -106,16 +105,30 @@ document.head.appendChild(gisScript);
 window.addEventListener('DOMContentLoaded', async function () {
   if (loadSavedSessionToken()) {
     setConnectionStatus(true);
-    await DriveManager.initWorkspace();
+    await DriveManager.initWorkspace(false);
   }
 });
 
-// Wire up login buttons
+// Wire up login & switch folder buttons
 const authBtn = document.getElementById('auth-btn');
 if (authBtn) authBtn.onclick = triggerLogin;
 
 const compactAuthBtn = document.getElementById('compact-auth-btn');
 if (compactAuthBtn) compactAuthBtn.onclick = triggerLogin;
+
+const switchFolderBtn = document.getElementById('switch-folder-btn');
+if (switchFolderBtn) {
+  switchFolderBtn.onclick = function () {
+    DriveManager.switchWorkspaceFolder();
+  };
+}
+
+const compactSwitchFolderBtn = document.getElementById('compact-switch-folder-btn');
+if (compactSwitchFolderBtn) {
+  compactSwitchFolderBtn.onclick = function () {
+    DriveManager.switchWorkspaceFolder();
+  };
+}
 
 // Breadcrumb 'ontrack' click returns to main card index
 const breadcrumbRoot = document.getElementById('breadcrumb-root');
@@ -146,16 +159,3 @@ if (sidebarOpenBtn && sidebarEl) {
   };
 }
 
-const switchFolderBtn = document.getElementById('switch-folder-btn');
-if (switchFolderBtn) {
-  switchFolderBtn.onclick = function () {
-    DriveManager.switchWorkspaceFolder();
-  };
-}
-
-const compactSwitchFolderBtn = document.getElementById('compact-switch-folder-btn');
-if (compactSwitchFolderBtn) {
-  compactSwitchFolderBtn.onclick = function () {
-    DriveManager.switchWorkspaceFolder();
-  };
-}

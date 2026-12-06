@@ -75,20 +75,51 @@ const DriveManager = {
     await this.initWorkspace(true);
   },
 
-  async initWorkspace() {
+  async initWorkspace(forcePicker) {
     const statusEl = document.getElementById('status');
-    try {
-      statusEl.textContent = 'Checking for "ontrack" folder in your Google Drive...';
-      let rootFolder = await DriveAPI.findFolder('ontrack', null);
+    const switchBtn = document.getElementById('switch-folder-btn');
+    if (switchBtn) switchBtn.style.display = 'inline-block';
 
+    try {
+      let rootFolder = null;
+      const savedRootId = forcePicker ? null : localStorage.getItem('ontrack_folder_id');
+
+      // 1. Reuse previously linked folder if it still exists and has write permission
+      if (savedRootId) {
+        try {
+          const meta = await DriveAPI.getFileMetadata(savedRootId);
+          if (meta && !meta.trashed && meta.capabilities && meta.capabilities.canAddChildren) {
+            rootFolder = meta;
+          } else {
+            localStorage.removeItem('ontrack_folder_id');
+          }
+        } catch (e) {
+          localStorage.removeItem('ontrack_folder_id');
+        }
+      }
+
+      // 2. If not linked yet: create 'ontrack' if missing, or open Picker to grant drive.file write access
       if (!rootFolder) {
-        statusEl.textContent = 'Creating "ontrack" folder and starter subfolders...';
-        rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
+        if (!forcePicker) {
+          statusEl.textContent = 'Checking for "ontrack" folder in Google Drive...';
+          const existingRoot = await DriveAPI.findFolder('ontrack', null);
+          if (!existingRoot) {
+            statusEl.textContent = 'Creating "ontrack" folder in your Google Drive...';
+            rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
+            localStorage.setItem('ontrack_folder_id', rootFolder.id);
+          }
+        }
+
+        if (!rootFolder) {
+          statusEl.textContent = 'Please select your "ontrack" folder in the Google Picker popup...';
+          rootFolder = await PickerManager.selectWorkspaceFolder();
+        }
       }
 
       this.rootFolderId = rootFolder.id;
       this.updateRootLabels(rootFolder.name);
 
+      // 3. Ensure starter subfolders exist inside the workspace folder
       for (let i = 0; i < SUBFOLDER_CONFIG.length; i++) {
         const cfg = SUBFOLDER_CONFIG[i];
         let sub = await DriveAPI.findFolder(cfg.name, rootFolder.id);
@@ -107,9 +138,15 @@ const DriveManager = {
       }));
       this.renderSidebarTree();
 
-      statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "ontrack". Click a folder to open it.';
+      statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "' + rootFolder.name + '". Click a folder to open it.';
     } catch (err) {
-      statusEl.textContent = 'Error: ' + err.message;
+      // If drive.file write access wasn't granted yet on an existing folder, prompt Picker once
+      if (err.message && err.message.indexOf('403') !== -1 && !forcePicker) {
+        localStorage.removeItem('ontrack_folder_id');
+        await this.initWorkspace(true);
+        return;
+      }
+      statusEl.textContent = 'Notice: ' + err.message;
       console.error(err);
     }
   },
@@ -243,18 +280,15 @@ const DriveManager = {
       };
 
       folderActions.appendChild(renameBtn);
-      folderActions.appendChild(deleteBtn);
-
-      folderRow.appendChild(folderBtn);
-      folderRow.appendChild(folderActions);
-      folderWrap.appendChild(folderRow);
-
-      const files = TemplateManager.folderFilesCache[folder.id] || [];
-      if (files.length > 0) {
-        const filesList = document.createElement('div');
-        filesList.className = 'tree-files';
-
-        files.forEach(function (file) {
+folderActions.appendChild(deleteBtn);
+folderRow.appendChild(folderBtn);
+folderRow.appendChild(folderActions);
+folderWrap.appendChild(folderRow);
+const files = TemplateManager.folderFilesCache[folder.id] || [];
+if (files.length > 0) {
+const filesList = document.createElement('div');
+filesList.className = 'tree-files';
+files.forEach(function (file) {
 const fileBtn = document.createElement('button');
 fileBtn.className = 'tree-file-btn';
 if (file.id === TemplateManager.activeFileId) {
@@ -272,4 +306,3 @@ tree.appendChild(folderWrap);
 });
 }
 };
-
