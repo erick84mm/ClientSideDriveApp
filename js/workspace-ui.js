@@ -84,7 +84,7 @@ const DriveManager = {
       let rootFolder = null;
       const savedRootId = forcePicker ? null : localStorage.getItem('ontrack_folder_id');
 
-      // 1. Reuse previously linked folder if it still exists and has write permission
+      // 1. Reuse previously linked folder if still valid
       if (savedRootId) {
         try {
           const meta = await DriveAPI.getFileMetadata(savedRootId);
@@ -98,28 +98,16 @@ const DriveManager = {
         }
       }
 
-      // 2. If not linked yet: create 'ontrack' if missing, or open Picker to grant drive.file write access
+      // 2. Prompt Google Picker so user selects their 'ontrack' folder under drive.item
       if (!rootFolder) {
-        if (!forcePicker) {
-          statusEl.textContent = 'Checking for "ontrack" folder in Google Drive...';
-          const existingRoot = await DriveAPI.findFolder('ontrack', null);
-          if (!existingRoot) {
-            statusEl.textContent = 'Creating "ontrack" folder in your Google Drive...';
-            rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
-            localStorage.setItem('ontrack_folder_id', rootFolder.id);
-          }
-        }
-
-        if (!rootFolder) {
-          statusEl.textContent = 'Please select your "ontrack" folder in the Google Picker popup...';
-          rootFolder = await PickerManager.selectWorkspaceFolder();
-        }
+        statusEl.textContent = 'Please select your "ontrack" folder in the Google Picker popup...';
+        rootFolder = await PickerManager.selectWorkspaceFolder();
       }
 
       this.rootFolderId = rootFolder.id;
       this.updateRootLabels(rootFolder.name);
 
-      // 3. Ensure starter subfolders exist inside the workspace folder
+      // 3. Ensure starter subfolders exist inside the selected workspace folder
       for (let i = 0; i < SUBFOLDER_CONFIG.length; i++) {
         const cfg = SUBFOLDER_CONFIG[i];
         let sub = await DriveAPI.findFolder(cfg.name, rootFolder.id);
@@ -140,12 +128,6 @@ const DriveManager = {
 
       statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "' + rootFolder.name + '". Click a folder to open it.';
     } catch (err) {
-      // If drive.file write access wasn't granted yet on an existing folder, prompt Picker once
-      if (err.message && err.message.indexOf('403') !== -1 && !forcePicker) {
-        localStorage.removeItem('ontrack_folder_id');
-        await this.initWorkspace(true);
-        return;
-      }
       statusEl.textContent = 'Notice: ' + err.message;
       console.error(err);
     }

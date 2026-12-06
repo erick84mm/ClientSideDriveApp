@@ -41,8 +41,6 @@ const PickerManager = {
       }, 100);
     });
   },
-
-  // Opens Google Picker with drive.file + drive.readonly so folders load reliably
   async selectWorkspaceFolder() {
     if (!accessToken) {
       throw new Error('Not signed in. Please click "Sign in with Google" first.');
@@ -50,7 +48,7 @@ const PickerManager = {
     await this.waitForPickerReady(6000);
 
     return new Promise(function (resolve, reject) {
-      const folderView = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+      const docsView = new google.picker.DocsView()
         .setIncludeFolders(true)
         .setSelectFolderEnabled(true)
         .setMimeTypes('application/vnd.google-apps.folder');
@@ -61,8 +59,8 @@ const PickerManager = {
         .setAppId(appId)
         .setOrigin(window.location.origin)
         .setOAuthToken(accessToken)
-        .setTitle('Select your "ontrack" folder to grant write access')
-        .addView(folderView)
+        .setTitle('Select your "ontrack" folder to grant workspace access')
+        .addView(docsView)
         .setCallback(function (data) {
           if (data.action === google.picker.Action.PICKED) {
             const doc = data.docs[0];
