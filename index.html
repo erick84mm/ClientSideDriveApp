@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Client-Side Google Drive App</title>
-  
   <script src="https://google.com" async defer></script>
 </head>
 <body>
@@ -13,13 +12,16 @@
   <pre id="output"></pre>
 
   <script>
-    const CLIENT_ID = '645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22.apps.googleusercontent.com';
+    const CLIENT_ID = 'https://googleusercontent.com';
     const SCOPES = 'https://googleapis.com';
     let tokenClient;
     let accessToken = null;
 
-    // 1. Initialize Google Identity Services when script loads
-    window.onload = () => {
+    function initGIS() {
+      if (typeof google === 'undefined' || !google.accounts) {
+        setTimeout(initGIS, 100);
+        return;
+      }
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID,
         scope: SCOPES,
@@ -31,14 +33,18 @@
           }
         },
       });
-    };
+    }
 
-    // 2. Trigger OAuth popup on button click
+    window.addEventListener('load', initGIS);
+
     document.getElementById('auth-btn').onclick = () => {
+      if (!tokenClient) {
+        document.getElementById('output').textContent = 'Google script still loading, try again in a second.';
+        return;
+      }
       tokenClient.requestAccessToken({ prompt: 'consent' });
     };
 
-    // 3. Create a file directly in the logged-in user's Google Drive
     document.getElementById('save-btn').onclick = async () => {
       const metadata = {
         name: 'my-app-data.json',
