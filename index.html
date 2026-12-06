@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Client-Side Google Drive App</title>
-  <script src="https://google.com" async defer></script>
 </head>
 <body>
   <button id="auth-btn">Sign in with Google</button>
@@ -12,16 +11,20 @@
   <pre id="output"></pre>
 
   <script>
-    const CLIENT_ID = 'https://googleusercontent.com';
-    const SCOPES = 'https://googleapis.com';
+    const CLIENT_ID = '645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22' + '.apps.googleusercontent.com';
+    const SCOPES = 'https://' + 'https://googleapis.com';
+    const UPLOAD_URL = 'https://' + 'https://googleapis.com';
+    const GIS_URL = 'https://' + 'https://google.com';
+
     let tokenClient;
     let accessToken = null;
 
-    function initGIS() {
-      if (typeof google === 'undefined' || !google.accounts) {
-        setTimeout(initGIS, 100);
-        return;
-      }
+    // Dynamically load Google Identity Services script
+    const gisScript = document.createElement('script');
+    gisScript.src = GIS_URL;
+    gisScript.async = true;
+    gisScript.defer = true;
+    gisScript.onload = () => {
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: CLIENT_ID,
         scope: SCOPES,
@@ -33,10 +36,10 @@
           }
         },
       });
-    }
+    };
+    document.head.appendChild(gisScript);
 
-    window.addEventListener('load', initGIS);
-
+    // Trigger OAuth popup on button click
     document.getElementById('auth-btn').onclick = () => {
       if (!tokenClient) {
         document.getElementById('output').textContent = 'Google script still loading, try again in a second.';
@@ -45,6 +48,7 @@
       tokenClient.requestAccessToken({ prompt: 'consent' });
     };
 
+    // Create a file directly in the logged-in user's Google Drive
     document.getElementById('save-btn').onclick = async () => {
       const metadata = {
         name: 'my-app-data.json',
@@ -60,7 +64,7 @@
       form.append('file', new Blob([fileContent], { type: 'application/json' }));
 
       try {
-        const res = await fetch('https://googleapis.com', {
+        const res = await fetch(UPLOAD_URL, {
           method: 'POST',
           headers: { Authorization: `Bearer ${accessToken}` },
           body: form,
