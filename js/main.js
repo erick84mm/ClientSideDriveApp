@@ -146,3 +146,16 @@ if (sidebarOpenBtn && sidebarEl) {
   };
 }
 
+const switchFolderBtn = document.getElementById('switch-folder-btn');
+if (switchFolderBtn) {
+  switchFolderBtn.onclick = function () {
+    DriveManager.switchWorkspaceFolder();
+  };
+}
+
+const compactSwitchFolderBtn = document.getElementById('compact-switch-folder-btn');
+if (compactSwitchFolderBtn) {
+  compactSwitchFolderBtn.onclick = function () {
+    DriveManager.switchWorkspaceFolder();
+  };
+}
