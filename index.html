@@ -31,7 +31,10 @@
           <span class="logo-badge">OT</span>
           <span class="logo-text">OnTrack</span>
         </div>
-        <button id="sidebar-close-btn" class="icon-btn" title="Hide sidebar" aria-label="Hide sidebar">«</button>
+        <div class="sidebar-top-actions">
+          <button id="new-folder-btn" class="icon-btn" title="Create new subfolder in ontrack" aria-label="New folder">+📁</button>
+          <button id="sidebar-close-btn" class="icon-btn" title="Hide sidebar" aria-label="Hide sidebar">«</button>
+        </div>
       </div>
       <div id="sidebar-tree" class="sidebar-tree"></div>
     </aside>
@@ -56,11 +59,12 @@
         <div class="breadcrumb-right">
           <div id="file-tabs" class="file-tabs"></div>
 
-          <!-- New File, Edit, Save & Cancel Controls -->
+          <!-- New File, Edit, Delete, Save & Cancel Controls -->
           <div id="editor-actions" class="editor-actions">
             <span id="save-feedback" class="save-feedback"></span>
             <button id="new-file-btn" class="action-btn" title="Create a new .md or .html file">+ New</button>
             <button id="edit-btn" class="action-btn" title="Edit current file">Edit</button>
+            <button id="delete-file-btn" class="action-btn danger" title="Move current file to Trash">Delete</button>
             <button id="save-btn" class="action-btn primary" style="display:none;" title="Save changes to Google Drive (Ctrl+S)">Save</button>
             <button id="cancel-btn" class="action-btn" style="display:none;" title="Discard changes">Cancel</button>
           </div>
@@ -103,10 +107,36 @@
     </div>
   </div>
 
-  <script src="js/drive.js"></script>
+  <!-- New Folder Modal -->
+  <div id="new-folder-modal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <h3>Create New Folder</h3>
+      <p class="modal-sub">Adding subfolder inside <strong>ontrack</strong></p>
+
+      <label class="modal-label" for="new-folder-name">Folder Name</label>
+      <div class="modal-input-row">
+        <input type="text" id="new-folder-name" placeholder="e.g., Projects" autocomplete="off">
+      </div>
+
+      <label class="modal-label" for="new-folder-desc">Short Description</label>
+      <div class="modal-input-row">
+        <input type="text" id="new-folder-desc" placeholder="e.g., Active prototypes and specs" autocomplete="off">
+      </div>
+
+      <div class="modal-footer">
+        <button id="folder-modal-cancel-btn" class="action-btn">Cancel</button>
+        <button id="folder-modal-create-btn" class="action-btn primary">Create Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/drive-api.js"></script>
+  <script src="js/workspace-ui.js"></script>
   <script src="js/template.js"></script>
   <script src="js/editor.js"></script>
+  <script src="js/modals.js"></script>
   <script src="js/main.js"></script>
+
 </body>
 </html>
 

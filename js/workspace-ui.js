@@ -1,8 +1,3 @@
-const GOOGLE_APIS = 'https://' + ['www', 'googleapis', 'com'].join('.');
-const SCOPES = GOOGLE_APIS + '/auth/drive.file';
-const FILES_API = GOOGLE_APIS + '/drive/v3/files';
-const UPLOAD_API = GOOGLE_APIS + '/upload/drive/v3/files?uploadType=multipart';
-
 const SUBFOLDER_CONFIG = [
   {
     name: 'Research',
@@ -28,102 +23,59 @@ const SUBFOLDER_CONFIG = [
 
 let workspaceFolders = [];
 
-async function driveFetch(url, options) {
-  const opts = options || {};
-  const headers = Object.assign({ Authorization: 'Bearer ' + accessToken }, opts.headers || {});
-  const res = await fetch(url, Object.assign({}, opts, { headers: headers }));
-  if (res.status === 401) {
-    accessToken = null;
-    setConnectionStatus(false);
-    throw new Error('Session expired. Click the red status circle to reconnect.');
-  }
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error('Drive API error (' + res.status + '): ' + errText);
-  }
-  return res;
-}
-
 const DriveManager = {
-  async findFolder(name, parentId) {
-    let query = "name = '" + name + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
-    if (parentId) {
-      query += " and '" + parentId + "' in parents";
+  rootFolderId: null,
+
+  async refreshFolderList() {
+    if (!this.rootFolderId) return [];
+    workspaceFolders = await DriveAPI.listSubfolders(this.rootFolderId);
+
+    this.renderSubfolderCards(workspaceFolders);
+    this.renderBreadcrumbDropdown();
+    this.renderSidebarTree();
+    return workspaceFolders;
+  },
+
+  async addSubfolder(name, description) {
+    if (!this.rootFolderId) {
+      throw new Error('Root "ontrack" folder not loaded yet.');
     }
-    const res = await driveFetch(FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,description)');
-    const data = await res.json();
-    return Array.isArray(data.files) && data.files.length > 0 ? data.files[0] : null;
+    const newFolder = await DriveAPI.createFolder(name, description || 'Custom workspace folder.', this.rootFolderId);
+    const starterHtml =
+      '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><title>' + name + '</title></head>\n' +
+      '<body style="font-family: system-ui, sans-serif; padding: 24px; color: #1e293b;">\n' +
+      '  <h1>📁 ' + name + '</h1>\n  <p>' + (description || 'Welcome to your new workspace folder.') + '</p>\n' +
+      '</body>\n</html>';
+
+    await DriveAPI.createFile(newFolder.id, 'index.html', 'text/html', starterHtml);
+    await this.refreshFolderList();
+    return newFolder;
   },
-
-  async createFolder(name, description, parentId) {
-    const metadata = { name: name, description: description, mimeType: 'application/vnd.google-apps.folder' };
-    if (parentId) {
-      metadata.parents = [parentId];
-    }
-    const res = await driveFetch(FILES_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(metadata)
-    });
-    return await res.json();
-  },
-
-  async createFileInFolder(folderId, fileName, mimeType, content) {
-    const metadata = { name: fileName, mimeType: mimeType, parents: [folderId] };
-    const form = new FormData();
-    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-    form.append('file', new Blob([content], { type: mimeType }));
-    const res = await driveFetch(UPLOAD_API, { method: 'POST', body: form });
-    return await res.json();
-  },
-
-  async updateFileContent(fileId, mimeType, content) {
-    const metadata = { mimeType: mimeType };
-    const form = new FormData();
-    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-    form.append('file', new Blob([content], { type: mimeType }));
-
-    const res = await driveFetch(
-      GOOGLE_APIS + '/upload/drive/v3/files/' + fileId + '?uploadType=multipart',
-      {
-        method: 'PATCH',
-        body: form
-      }
-    );
-    return await res.json();
-  },
-
 
   async initWorkspace() {
     const statusEl = document.getElementById('status');
     try {
       statusEl.textContent = 'Checking for "ontrack" folder in your Google Drive...';
-      let rootFolder = await this.findFolder('ontrack', null);
+      let rootFolder = await DriveAPI.findFolder('ontrack', null);
 
       if (!rootFolder) {
         statusEl.textContent = 'Creating "ontrack" folder and starter subfolders...';
-        rootFolder = await this.createFolder('ontrack', 'Root workspace for OnTrack', null);
+        rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
       }
+      this.rootFolderId = rootFolder.id;
 
       for (let i = 0; i < SUBFOLDER_CONFIG.length; i++) {
         const cfg = SUBFOLDER_CONFIG[i];
-        let sub = await this.findFolder(cfg.name, rootFolder.id);
+        let sub = await DriveAPI.findFolder(cfg.name, rootFolder.id);
         if (!sub) {
           statusEl.textContent = 'Creating subfolder "' + cfg.name + '" from template...';
-          sub = await this.createFolder(cfg.name, cfg.description, rootFolder.id);
+          sub = await DriveAPI.createFolder(cfg.name, cfg.description, rootFolder.id);
           const templateHtml = await TemplateManager.fetchLocalTemplate(cfg.templatePath);
-          await this.createFileInFolder(sub.id, 'index.html', 'text/html', templateHtml);
+          await DriveAPI.createFile(sub.id, 'index.html', 'text/html', templateHtml);
         }
       }
 
-      const listQuery = "'" + rootFolder.id + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
-      const listRes = await driveFetch(FILES_API + '?q=' + encodeURIComponent(listQuery) + '&fields=files(id,name,description)&orderBy=name');
-      const listData = await listRes.json();
-      workspaceFolders = Array.isArray(listData.files) ? listData.files : [];
-
-      this.renderSubfolderCards(workspaceFolders);
-      this.renderBreadcrumbDropdown();
-      this.renderSidebarTree();
+      await this.refreshFolderList();
 
       for (let j = 0; j < workspaceFolders.length; j++) {
         await TemplateManager.listFolderFiles(workspaceFolders[j].id);
@@ -231,6 +183,9 @@ const DriveManager = {
       const folderWrap = document.createElement('div');
       folderWrap.className = 'tree-folder';
 
+      const folderRow = document.createElement('div');
+      folderRow.className = 'tree-folder-row';
+
       const folderBtn = document.createElement('button');
       folderBtn.className = 'tree-folder-btn';
       if (folder.id === TemplateManager.activeFolderId) {
@@ -240,7 +195,34 @@ const DriveManager = {
       folderBtn.onclick = function () {
         self.openWorkspaceFolder(folder, null);
       };
-      folderWrap.appendChild(folderBtn);
+
+      const folderActions = document.createElement('div');
+      folderActions.className = 'tree-folder-actions';
+
+      const renameBtn = document.createElement('button');
+      renameBtn.className = 'tree-mini-btn';
+      renameBtn.title = 'Rename folder';
+      renameBtn.textContent = '✎';
+      renameBtn.onclick = function (e) {
+        e.stopPropagation();
+		ModalManager.handleRenameFolder(folder);
+      };
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'tree-mini-btn danger';
+      deleteBtn.title = 'Move folder to Trash';
+      deleteBtn.textContent = '×';
+      deleteBtn.onclick = function (e) {
+        e.stopPropagation();
+        ModalManager.handleDeleteFolder(folder);
+      };
+
+      folderActions.appendChild(renameBtn);
+      folderActions.appendChild(deleteBtn);
+
+      folderRow.appendChild(folderBtn);
+      folderRow.appendChild(folderActions);
+      folderWrap.appendChild(folderRow);
 
       const files = TemplateManager.folderFilesCache[folder.id] || [];
       if (files.length > 0) {
@@ -266,5 +248,4 @@ const DriveManager = {
       tree.appendChild(folderWrap);
     });
   }
-};
 

@@ -1,4 +1,3 @@
-const CLIENT_ID = ['645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22', 'apps', 'googleusercontent', 'com'].join('.');
 const GIS_URL = 'https://' + ['accounts', 'google', 'com'].join('.') + '/gsi/client';
 
 let tokenClient = null;
