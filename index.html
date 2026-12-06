@@ -11,10 +11,13 @@
   <!-- Landing / Dashboard Header -->
   <header id="landing-header">
     <h1 id="app-title">OnTrack Drive Workspace</h1>
-    <button id="auth-btn" class="auth-btn" title="Sign in with Google">
-      <span class="status-dot disconnected" aria-hidden="true"></span>
-      <span id="auth-label">Sign in with Google</span>
-    </button>
+    <div style="display:flex; align-items:center; gap:0.5rem;">
+      <button id="switch-folder-btn" class="action-btn" title="Select a different Google Drive folder" style="display:none;">Switch Folder</button>
+      <button id="auth-btn" class="auth-btn" title="Sign in with Google">
+        <span class="status-dot disconnected" aria-hidden="true"></span>
+        <span id="auth-label">Sign in with Google</span>
+      </button>
+    </div>
   </header>
 
   <div id="status">Sign in to load or initialize your <strong>ontrack</strong> Drive workspace.</div>
@@ -32,7 +35,7 @@
           <span class="logo-text">OnTrack</span>
         </div>
         <div class="sidebar-top-actions">
-          <button id="new-folder-btn" class="icon-btn" title="Create new subfolder in ontrack" aria-label="New folder">+📁</button>
+          <button id="new-folder-btn" class="icon-btn" title="Create new subfolder" aria-label="New folder">+📁</button>
           <button id="sidebar-close-btn" class="icon-btn" title="Hide sidebar" aria-label="Hide sidebar">«</button>
         </div>
       </div>
@@ -75,6 +78,7 @@
             <button id="cancel-btn" class="action-btn" style="display:none;" title="Discard changes">Cancel</button>
           </div>
 
+          <button id="compact-switch-folder-btn" class="icon-btn" title="Switch linked Google Drive folder" aria-label="Switch folder">⇄</button>
           <button id="compact-auth-btn" class="compact-auth-btn" title="Google Drive Connection Status">
             <span class="status-dot disconnected" aria-hidden="true"></span>
           </button>
@@ -146,7 +150,7 @@
   <div id="new-folder-modal" class="modal-backdrop" style="display:none;">
     <div class="modal-card">
       <h3>Create New Folder</h3>
-      <p class="modal-sub">Adding subfolder inside <strong>ontrack</strong></p>
+      <p class="modal-sub">Adding subfolder inside <strong id="folder-modal-root-name">ontrack</strong></p>
 
       <label class="modal-label" for="new-folder-name">Folder Name</label>
       <div class="modal-input-row">

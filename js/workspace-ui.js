@@ -25,6 +25,15 @@ let workspaceFolders = [];
 
 const DriveManager = {
   rootFolderId: null,
+  rootFolderName: 'ontrack',
+
+  updateRootLabels(name) {
+    this.rootFolderName = name || 'ontrack';
+    const crumbRoot = document.getElementById('breadcrumb-root');
+    const modalRoot = document.getElementById('folder-modal-root-name');
+    if (crumbRoot) crumbRoot.textContent = this.rootFolderName;
+    if (modalRoot) modalRoot.textContent = this.rootFolderName;
+  },
 
   async refreshFolderList() {
     if (!this.rootFolderId) return [];
@@ -38,7 +47,7 @@ const DriveManager = {
 
   async addSubfolder(name, description) {
     if (!this.rootFolderId) {
-      throw new Error('Root "ontrack" folder not loaded yet.');
+      throw new Error('Root workspace folder not loaded yet.');
     }
     const newFolder = await DriveAPI.createFolder(name, description || 'Custom workspace folder.', this.rootFolderId);
     const starterHtml =
@@ -52,17 +61,34 @@ const DriveManager = {
     return newFolder;
   },
 
-  async initWorkspace() {
+  async switchWorkspaceFolder() {
+    localStorage.removeItem('ontrack_folder_id');
+    this.rootFolderId = null;
+    workspaceFolders = [];
+    TemplateManager.folderFilesCache = {};
+    TemplateManager.fileContentCache = {};
+    if (typeof PdfManager !== 'undefined') {
+      PdfManager.pdfTreeCache = {};
+    }
+
+    document.body.classList.remove('workspace-active');
+    await this.initWorkspace(true);
+  },
+
+  async initWorkspace(forcePicker) {
     const statusEl = document.getElementById('status');
+    const switchBtn = document.getElementById('switch-folder-btn');
+    if (switchBtn) switchBtn.style.display = 'inline-block';
+
     try {
       let rootFolder = null;
-      const savedRootId = localStorage.getItem('ontrack_folder_id');
+      const savedRootId = forcePicker ? null : localStorage.getItem('ontrack_folder_id');
 
-      // 1. Reuse previously linked 'ontrack' folder if still valid
+      // 1. Reuse previously linked workspace folder if still valid
       if (savedRootId) {
         try {
           const meta = await DriveAPI.getFileMetadata(savedRootId);
-          if (meta && !meta.trashed && meta.name.toLowerCase() === 'ontrack') {
+          if (meta && !meta.trashed) {
             rootFolder = meta;
           } else {
             localStorage.removeItem('ontrack_folder_id');
@@ -72,23 +98,25 @@ const DriveManager = {
         }
       }
 
-      // 2. If not linked yet: create 'ontrack' if needed, then select it once via Google Picker
+      // 2. If not linked yet: create 'ontrack' if needed (on initial setup), then select via Google Picker
       if (!rootFolder) {
-        statusEl.textContent = 'Checking for "ontrack" folder...';
-        const appCreatedRoot = await DriveAPI.findFolder('ontrack', null);
-
-        if (!appCreatedRoot) {
-          statusEl.textContent = 'Creating "ontrack" folder in your Google Drive...';
-          await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
+        if (!forcePicker) {
+          statusEl.textContent = 'Checking for "ontrack" folder...';
+          const appCreatedRoot = await DriveAPI.findFolder('ontrack', null);
+          if (!appCreatedRoot) {
+            statusEl.textContent = 'Creating "ontrack" folder in your Google Drive...';
+            await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
+          }
         }
 
-        statusEl.textContent = 'Please select the "ontrack" folder in the popup to grant access...';
-        rootFolder = await PickerManager.selectOntrackFolder();
+        statusEl.textContent = 'Please select your workspace folder in the Google Picker popup...';
+        rootFolder = await PickerManager.selectWorkspaceFolder();
       }
 
       this.rootFolderId = rootFolder.id;
+      this.updateRootLabels(rootFolder.name);
 
-      // 3. Ensure starter subfolders exist inside 'ontrack'
+      // 3. Ensure starter subfolders exist inside the selected workspace folder
       for (let i = 0; i < SUBFOLDER_CONFIG.length; i++) {
         const cfg = SUBFOLDER_CONFIG[i];
         let sub = await DriveAPI.findFolder(cfg.name, rootFolder.id);
@@ -102,12 +130,13 @@ const DriveManager = {
 
       await this.refreshFolderList();
 
+      // Prefetch all folder file lists in parallel for instant navigation
       await Promise.all(workspaceFolders.map(function (folder) {
         return TemplateManager.listFolderFiles(folder.id, true);
       }));
       this.renderSidebarTree();
 
-      statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "ontrack". Click a folder to open it.';
+      statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "' + rootFolder.name + '". Click a folder to open it.';
     } catch (err) {
       statusEl.textContent = 'Notice: ' + err.message;
       console.error(err);
@@ -255,23 +284,21 @@ const DriveManager = {
         filesList.className = 'tree-files';
 
         files.forEach(function (file) {
-          const fileBtn = document.createElement('button');
-          fileBtn.className = 'tree-file-btn';
-          if (file.id === TemplateManager.activeFileId) {
-            fileBtn.classList.add('active');
-          }
-          fileBtn.textContent = '📄 ' + file.name;
-          fileBtn.onclick = function () {
-            self.openWorkspaceFolder(folder, file.id);
-          };
-          filesList.appendChild(fileBtn);
-        });
-
-        folderWrap.appendChild(filesList);
-      }
-
-      tree.appendChild(folderWrap);
-    });
-  }
+const fileBtn = document.createElement('button');
+fileBtn.className = 'tree-file-btn';
+if (file.id === TemplateManager.activeFileId) {
+fileBtn.classList.add('active');
+}
+fileBtn.textContent = '📄 ' + file.name;
+fileBtn.onclick = function () {
+self.openWorkspaceFolder(folder, file.id);
+};
+filesList.appendChild(fileBtn);
+});
+folderWrap.appendChild(filesList);
+}
+tree.appendChild(folderWrap);
+});
+}
 };
 

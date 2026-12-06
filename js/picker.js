@@ -21,15 +21,32 @@ const PickerManager = {
     document.head.appendChild(script);
   },
 
-  // Opens Google Picker restricted to folders so user selects 'ontrack' once
-  selectOntrackFolder() {
+  waitForPickerReady(timeoutMs) {
     const self = this;
+    const maxWait = timeoutMs || 5000;
     return new Promise(function (resolve, reject) {
-      if (!self.pickerApiLoaded || typeof google === 'undefined' || !google.picker) {
-        reject(new Error('Google Picker script is still loading. Please try again in a second.'));
+      if (self.pickerApiLoaded && typeof google !== 'undefined' && google.picker) {
+        resolve();
         return;
       }
+      const start = Date.now();
+      const timer = setInterval(function () {
+        if (self.pickerApiLoaded && typeof google !== 'undefined' && google.picker) {
+          clearInterval(timer);
+          resolve();
+        } else if (Date.now() - start > maxWait) {
+          clearInterval(timer);
+          reject(new Error('Google Picker script timed out while loading. Please refresh and try again.'));
+        }
+      }, 100);
+    });
+  },
 
+  // Opens Google Picker restricted to folders so user selects their workspace folder once
+  async selectWorkspaceFolder() {
+    await this.waitForPickerReady(6000);
+
+    return new Promise(function (resolve, reject) {
       const folderView = new google.picker.DocsView(google.picker.ViewId.FOLDERS)
         .setIncludeFolders(true)
         .setSelectFolderEnabled(true)
@@ -41,20 +58,15 @@ const PickerManager = {
         .setAppId(appId)
         .setOAuthToken(accessToken)
         .setDeveloperKey(PICKER_API_KEY)
-        .setTitle('Select your "ontrack" folder to grant workspace access')
+        .setTitle('Select your "ontrack" folder (or any folder) to grant workspace access')
         .addView(folderView)
         .setCallback(function (data) {
           if (data.action === google.picker.Action.PICKED) {
             const doc = data.docs[0];
-            if (doc.name.toLowerCase() !== 'ontrack') {
-              alert('Please select the folder named "ontrack" (you selected "' + doc.name + '").');
-              self.selectOntrackFolder().then(resolve).catch(reject);
-              return;
-            }
             localStorage.setItem('ontrack_folder_id', doc.id);
             resolve({ id: doc.id, name: doc.name });
           } else if (data.action === google.picker.Action.CANCEL) {
-            reject(new Error('Folder selection cancelled. Click Sign in / status dot to link your "ontrack" folder.'));
+            reject(new Error('Folder selection cancelled. Click "Switch Folder" or Sign in to select a folder.'));
           }
         })
         .build();
