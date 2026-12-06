@@ -22,7 +22,13 @@ const EditorManager = {
 
     if (cancelBtn) {
       cancelBtn.onclick = function () {
-        self.exitEditMode(true);
+        const pdfPane = document.getElementById('pdf-reader-pane');
+        const isPdfSplitActive = pdfPane && pdfPane.style.display !== 'none';
+        if (isPdfSplitActive && typeof PdfManager !== 'undefined') {
+          PdfManager.closePdfSplitView();
+        } else {
+          self.exitEditMode(true);
+        }
       };
     }
 
@@ -52,8 +58,10 @@ const EditorManager = {
         const fileName = TemplateManager.activeFile.name;
         const currentVal = editorEl.value;
 
+        // 1. Save draft to IndexedDB immediately (0 network requests)
         StorageDB.saveDraft(fileId, fileName, currentVal).catch(console.error);
 
+        // 2. Record a local revision snapshot 2 seconds after a pause in typing
         clearTimeout(self.revisionTimer);
         self.revisionTimer = setTimeout(function () {
           StorageDB.addRevision(fileId, fileName, currentVal)
@@ -61,6 +69,7 @@ const EditorManager = {
             .catch(console.error);
         }, 2000);
 
+        // 3. Update split-screen live preview if expanded (debounced 250ms)
         const panel = document.getElementById('live-preview-panel');
         if (panel && !panel.classList.contains('collapsed')) {
           clearTimeout(self.previewTimer);
@@ -228,6 +237,9 @@ const EditorManager = {
       StorageDB.clearDraft(TemplateManager.activeFile.id).catch(console.error);
     }
 
+    const pdfPane = document.getElementById('pdf-reader-pane');
+    if (pdfPane) pdfPane.style.display = 'none';
+
     const viewerFrame = document.getElementById('viewer-frame');
     const editorContainer = document.getElementById('editor-container');
     const newFileBtn = document.getElementById('new-file-btn');
@@ -248,15 +260,7 @@ const EditorManager = {
     if (cancelBtn) cancelBtn.style.display = 'none';
 
     if (rerenderViewer && TemplateManager.activeFile) {
-      if (TemplateManager.currentRawContent !== undefined && TemplateManager.currentRawContent !== null) {
-        TemplateManager.renderContentToFrame(
-          TemplateManager.activeFile.name,
-          TemplateManager.currentRawContent,
-          'viewer-frame'
-        );
-      } else {
-        await TemplateManager.renderDriveFile(TemplateManager.activeFile, TemplateManager.activeFolderName);
-      }
+      await TemplateManager.renderDriveFile(TemplateManager.activeFile, TemplateManager.activeFolderName);
     }
   },
 
@@ -281,12 +285,13 @@ const EditorManager = {
       if (feedbackEl) feedbackEl.textContent = 'Syncing...';
 
       await DriveAPI.updateFile(TemplateManager.activeFile.id, mimeType, newContent);
-      TemplateManager.currentRawContent = newContent;
-      TemplateManager.fileContentCache[TemplateManager.activeFile.id] = newContent;
-      await StorageDB.clearDraft(TemplateManager.activeFile.id);
-      await StorageDB.addRevision(TemplateManager.activeFile.id, TemplateManager.activeFile.name, newContent);
-
-      if (exitAfterSave) {
+TemplateManager.currentRawContent = newContent;
+TemplateManager.fileContentCache[TemplateManager.activeFile.id] = newContent;
+await StorageDB.clearDraft(TemplateManager.activeFile.id);
+await StorageDB.addRevision(TemplateManager.activeFile.id, TemplateManager.activeFile.name, newContent);
+const pdfPane = document.getElementById('pdf-reader-pane');
+const isPdfSplitActive = pdfPane && pdfPane.style.display !== 'none';
+if (exitAfterSave && !isPdfSplitActive) {
 await this.exitEditMode(true);
 } else {
 await this.renderHistoryMenu();

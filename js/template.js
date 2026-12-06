@@ -152,18 +152,35 @@ const TemplateManager = {
   },
 
   async renderDriveFile(file, folderName) {
+    let rawText = '';
     if (Object.prototype.hasOwnProperty.call(this.fileContentCache, file.id)) {
-      const cachedText = this.fileContentCache[file.id];
-      this.currentRawContent = cachedText;
-      this.renderContentToFrame(file.name, cachedText, 'viewer-frame');
+      rawText = this.fileContentCache[file.id];
+      this.currentRawContent = rawText;
       this.refreshFileInBackground(file);
-      return;
+    } else {
+      const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media', { cache: 'no-store' });
+      rawText = await contentRes.text();
+      this.fileContentCache[file.id] = rawText;
+      this.currentRawContent = rawText;
     }
 
-    const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media', { cache: 'no-store' });
-    const rawText = await contentRes.text();
-    this.fileContentCache[file.id] = rawText;
-    this.currentRawContent = rawText;
+    // Automatically append the 2-level PDF subfolder index when viewing index.html
+    if (file.name.toLowerCase() === 'index.html' && typeof PdfManager !== 'undefined' && this.activeFolderId) {
+      try {
+        const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, false);
+        const pdfSectionHtml = PdfManager.buildPdfIndexSectionHtml(pdfTree);
+        if (pdfSectionHtml) {
+          const combinedHtml = rawText.includes('</body>')
+            ? rawText.replace('</body>', pdfSectionHtml + '</body>')
+            : rawText + pdfSectionHtml;
+          this.renderContentToFrame(file.name, combinedHtml, 'viewer-frame');
+          return;
+        }
+      } catch (err) {
+        console.warn('PDF scan skipped:', err);
+      }
+    }
+
     this.renderContentToFrame(file.name, rawText, 'viewer-frame');
   },
 
@@ -175,7 +192,16 @@ const TemplateManager = {
         this.fileContentCache[file.id] = freshText;
         if (this.activeFileId === file.id && (!EditorManager || !EditorManager.isEditing)) {
           this.currentRawContent = freshText;
-          this.renderContentToFrame(file.name, freshText, 'viewer-frame');
+          if (file.name.toLowerCase() === 'index.html' && typeof PdfManager !== 'undefined' && this.activeFolderId) {
+            const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, true);
+            const pdfSectionHtml = PdfManager.buildPdfIndexSectionHtml(pdfTree);
+            const combinedHtml = pdfSectionHtml
+              ? (freshText.includes('</body>') ? freshText.replace('</body>', pdfSectionHtml + '</body>') : freshText + pdfSectionHtml)
+              : freshText;
+            this.renderContentToFrame(file.name, combinedHtml, 'viewer-frame');
+          } else {
+            this.renderContentToFrame(file.name, freshText, 'viewer-frame');
+          }
         }
       }
     } catch (err) {

@@ -744,3 +744,40 @@ display: flex;
 justify-content: flex-end;
 gap: 0.5rem;
 }
+
+/* =========================================================
+   SPLIT-SCREEN PDF READER PANE
+   ========================================================= */
+.pdf-reader-pane {
+  flex: 1;
+  min-width: 340px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #1e293b;
+  border-right: 2px solid #334155;
+}
+
+.pdf-reader-header {
+  height: 36px;
+  padding: 0 0.75rem;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+#pdf-viewer-frame {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #334155;
+}
+

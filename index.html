@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <!-- Landing / Dashboard Header (Hidden when a subfolder is active) -->
+  <!-- Landing / Dashboard Header -->
   <header id="landing-header">
     <h1 id="app-title">OnTrack Drive Workspace</h1>
     <button id="auth-btn" class="auth-btn" title="Sign in with Google">
@@ -19,10 +19,10 @@
 
   <div id="status">Sign in to load or initialize your <strong>ontrack</strong> Drive workspace.</div>
 
-  <!-- Dashboard Folder Cards (Hidden when a subfolder is active) -->
+  <!-- Dashboard Folder Cards -->
   <div id="folder-grid" class="grid"></div>
 
-  <!-- Maximized Workspace Shell (Shown when a subfolder is selected) -->
+  <!-- Maximized Workspace Shell -->
   <div id="workspace-shell">
     <!-- Collapsible Left Sidebar -->
     <aside id="sidebar" class="sidebar">
@@ -84,8 +84,18 @@
       <!-- Live Preview Iframe (View Mode) -->
       <iframe id="viewer-frame" sandbox="allow-scripts"></iframe>
 
-      <!-- Full-Height In-Browser Editor + Collapsible Right Live Preview (Edit Mode) -->
+      <!-- Full-Height In-Browser Editor + Collapsible Right Live Preview (Edit Mode & PDF Split Mode) -->
       <div id="editor-container" class="editor-container" style="display:none;">
+        <!-- Left PDF Reader Pane (Only visible when reading a PDF side-by-side) -->
+        <div id="pdf-reader-pane" class="pdf-reader-pane" style="display:none;">
+          <div class="pdf-reader-header">
+            <span id="pdf-reader-title">📄 Document.pdf</span>
+            <button id="close-pdf-btn" class="action-btn" type="button" title="Close PDF & return to folder">Close PDF</button>
+          </div>
+          <iframe id="pdf-viewer-frame"></iframe>
+        </div>
+
+        <!-- Markdown / HTML Editor Pane -->
         <div class="editor-pane">
           <div id="md-toolbar" class="md-toolbar" style="display:none;"></div>
           <textarea id="code-editor" spellcheck="false" placeholder="Write HTML or Markdown here..."></textarea>
@@ -158,6 +168,7 @@
   <script src="js/storage-db.js"></script>
   <script src="js/drive-api.js"></script>
   <script src="js/workspace-ui.js"></script>
+  <script src="js/pdf-manager.js"></script>
   <script src="js/template.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/md-toolbar.js"></script>
