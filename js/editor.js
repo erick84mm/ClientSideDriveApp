@@ -238,7 +238,14 @@ const EditorManager = {
     }
 
     const pdfPane = document.getElementById('pdf-reader-pane');
-    if (pdfPane) pdfPane.style.display = 'none';
+    const resizer = document.getElementById('pdf-split-resizer');
+    const editorPane = document.getElementById('editor-pane');
+    if (pdfPane) {
+      pdfPane.style.display = 'none';
+      pdfPane.classList.remove('pane-collapsed');
+    }
+    if (resizer) resizer.style.display = 'none';
+    if (editorPane) editorPane.classList.remove('pane-collapsed');
 
     const viewerFrame = document.getElementById('viewer-frame');
     const editorContainer = document.getElementById('editor-container');
@@ -276,15 +283,15 @@ const EditorManager = {
       ? 'text/markdown'
       : 'text/html';
 
-    try {
-      this.isSaving = true;
-      if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.textContent = 'Saving...';
-      }
-      if (feedbackEl) feedbackEl.textContent = 'Syncing...';
 
-      await DriveAPI.updateFile(TemplateManager.activeFile.id, mimeType, newContent);
+try {
+this.isSaving = true;
+if (saveBtn) {
+saveBtn.disabled = true;
+saveBtn.textContent = 'Saving...';
+}
+if (feedbackEl) feedbackEl.textContent = 'Syncing...';
+await DriveAPI.updateFile(TemplateManager.activeFile.id, mimeType, newContent);
 TemplateManager.currentRawContent = newContent;
 TemplateManager.fileContentCache[TemplateManager.activeFile.id] = newContent;
 await StorageDB.clearDraft(TemplateManager.activeFile.id);
@@ -296,6 +303,7 @@ await this.exitEditMode(true);
 } else {
 await this.renderHistoryMenu();
 }
+
 if (feedbackEl) {
 feedbackEl.textContent = exitAfterSave ? 'Saved ✓' : 'Auto-saved ✓';
 setTimeout(function () {

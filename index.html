@@ -95,8 +95,15 @@
           <iframe id="pdf-viewer-frame"></iframe>
         </div>
 
+        <!-- Draggable Center Resizer Bar with Collapse/Expand Arrows -->
+        <div id="pdf-split-resizer" class="pdf-split-resizer" style="display:none;" title="Drag to resize PDF & Markdown panes">
+          <button id="collapse-pdf-btn" class="resizer-arrow-btn" type="button" title="Collapse PDF pane">«</button>
+          <div class="resizer-grip" aria-hidden="true">⋮</div>
+          <button id="collapse-md-btn" class="resizer-arrow-btn" type="button" title="Collapse Markdown editor">»</button>
+        </div>
+
         <!-- Markdown / HTML Editor Pane -->
-        <div class="editor-pane">
+        <div id="editor-pane" class="editor-pane">
           <div id="md-toolbar" class="md-toolbar" style="display:none;"></div>
           <textarea id="code-editor" spellcheck="false" placeholder="Write HTML or Markdown here..."></textarea>
         </div>

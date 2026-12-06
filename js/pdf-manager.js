@@ -1,6 +1,7 @@
 const PdfManager = {
   currentPdfBlobUrl: null,
   pdfTreeCache: {},
+  lastPdfPercent: 50,
 
   init() {
     const self = this;
@@ -11,6 +12,8 @@ const PdfManager = {
       };
     }
 
+    this.initSplitResizer();
+
     // Listen for PDF clicks coming from inside the sandboxed viewer-frame
     window.addEventListener('message', function (event) {
       if (event.data && event.data.type === 'OPEN_PDF_SPLIT') {
@@ -19,7 +22,100 @@ const PdfManager = {
     });
   },
 
-  // List all items (subfolders + PDFs) directly inside a folder
+  initSplitResizer() {
+    const self = this;
+    const resizer = document.getElementById('pdf-split-resizer');
+    const container = document.getElementById('editor-container');
+    const pdfPane = document.getElementById('pdf-reader-pane');
+    const editorPane = document.getElementById('editor-pane');
+    const collapsePdfBtn = document.getElementById('collapse-pdf-btn');
+    const collapseMdBtn = document.getElementById('collapse-md-btn');
+
+    if (!resizer || !container || !pdfPane || !editorPane) return;
+
+    // Left arrow («): collapse PDF if both open, or restore 50/50 if Markdown was collapsed
+    if (collapsePdfBtn) {
+      collapsePdfBtn.onclick = function (e) {
+        e.stopPropagation();
+        if (editorPane.classList.contains('pane-collapsed')) {
+          editorPane.classList.remove('pane-collapsed');
+          self.setSplitRatio(self.lastPdfPercent || 50);
+        } else {
+          pdfPane.classList.add('pane-collapsed');
+        }
+      };
+    }
+
+    // Right arrow (»): collapse Markdown if both open, or restore 50/50 if PDF was collapsed
+    if (collapseMdBtn) {
+      collapseMdBtn.onclick = function (e) {
+        e.stopPropagation();
+        if (pdfPane.classList.contains('pane-collapsed')) {
+          pdfPane.classList.remove('pane-collapsed');
+          self.setSplitRatio(self.lastPdfPercent || 50);
+        } else {
+          editorPane.classList.add('pane-collapsed');
+        }
+      };
+    }
+
+    // Mouse drag resize on the center divider bar
+    let isDragging = false;
+
+    resizer.addEventListener('mousedown', function (e) {
+      if (e.target.closest('button')) return;
+      isDragging = true;
+      resizer.classList.add('dragging');
+      document.body.classList.add('is-resizing-split');
+
+      // If either pane was collapsed when user starts dragging, uncollapse both smoothly
+      pdfPane.classList.remove('pane-collapsed');
+      editorPane.classList.remove('pane-collapsed');
+    });
+
+    window.addEventListener('mousemove', function (e) {
+      if (!isDragging) return;
+      const rect = container.getBoundingClientRect();
+      const previewPanel = document.getElementById('live-preview-panel');
+      const previewWidth = previewPanel ? previewPanel.getBoundingClientRect().width : 0;
+      const availableWidth = rect.width - previewWidth;
+      if (availableWidth <= 0) return;
+
+      const offsetX = e.clientX - rect.left;
+      let percent = (offsetX / availableWidth) * 100;
+      percent = Math.max(15, Math.min(85, percent));
+      self.lastPdfPercent = percent;
+      self.setSplitRatio(percent);
+    });
+
+    window.addEventListener('mouseup', function () {
+      if (!isDragging) return;
+      isDragging = false;
+      resizer.classList.remove('dragging');
+      document.body.classList.remove('is-resizing-split');
+    });
+  },
+
+  setSplitRatio(pdfPercent) {
+    const pdfPane = document.getElementById('pdf-reader-pane');
+    if (pdfPane) {
+      pdfPane.style.flex = '0 0 ' + pdfPercent + '%';
+    }
+  },
+
+  resetSplitLayout() {
+    const pdfPane = document.getElementById('pdf-reader-pane');
+    const editorPane = document.getElementById('editor-pane');
+    if (pdfPane) {
+      pdfPane.classList.remove('pane-collapsed');
+      pdfPane.style.flex = '0 0 50%';
+    }
+    if (editorPane) {
+      editorPane.classList.remove('pane-collapsed');
+    }
+    this.lastPdfPercent = 50;
+  },
+
   async listFolderItems(folderId) {
     const query = "'" + folderId + "' in parents and trashed = false";
     const res = await driveFetch(
@@ -30,7 +126,6 @@ const PdfManager = {
     return Array.isArray(data.files) ? data.files : [];
   },
 
-  // Scan up to 2 subfolder levels inside a project folder for PDFs (skipping the 'notes' mirror folder)
   async scanPdfHierarchy(projectFolderId, forceRefresh) {
     if (!forceRefresh && this.pdfTreeCache[projectFolderId]) {
       return this.pdfTreeCache[projectFolderId];
@@ -38,7 +133,7 @@ const PdfManager = {
 
     const result = {
       rootPdfs: [],
-      level1: [] // [{ folder, pdfs: [], level2: [{ folder, pdfs: [] }] }]
+      level1: []
     };
 
     const topItems = await this.listFolderItems(projectFolderId);
@@ -69,7 +164,6 @@ const PdfManager = {
         return { folder: f2, pdfs: f2Pdfs };
       }));
 
-      // Only include subfolders that contain PDFs at level 1 or level 2
       const validLevel2 = level2Nodes.filter(function (n) { return n.pdfs.length > 0; });
       if (f1Pdfs.length > 0 || validLevel2.length > 0) {
         result.level1.push({
@@ -85,7 +179,6 @@ const PdfManager = {
     return result;
   },
 
-  // Build interactive HTML index of discovered PDFs to inject into the project's index.html view
   buildPdfIndexSectionHtml(tree) {
     const totalPdfs =
       tree.rootPdfs.length +
@@ -150,7 +243,6 @@ const PdfManager = {
     return html;
   },
 
-  // Ensure mirrored folder path exists under <ProjectFolder>/notes/<pathParts...> and return matching .md file
   async ensureMatchingMarkdownFile(projectFolderId, pdfFileName, relativePathParts) {
     let notesRoot = await DriveAPI.findFolder('notes', projectFolderId);
     if (!notesRoot) {
@@ -167,69 +259,56 @@ const PdfManager = {
       currentParentId = sub.id;
     }
 
-    const baseName = pdfFileName.replace(/\.pdf$/i, '');
-    const mdFileName = baseName + '.md';
+const baseName = pdfFileName.replace(/.pdf$/i, '');
+const mdFileName = baseName + '.md';
+const existingItems = await this.listFolderItems(currentParentId);
+let mdFile = existingItems.find(function (f) {
+return f.name.toLowerCase() === mdFileName.toLowerCase();
+});
+if (!mdFile) {
+const folderBreadcrumb = ['notes'].concat(relativePathParts).join(' / ');
+const starterMd =
+'# ' + baseName + ' — Summary Notes\n\n' +
+'Source PDF: ' + pdfFileName + ' (' + folderBreadcrumb + ')\n\n' +
+'## Key Takeaways\n- \n\n' +
+'## Detailed Notes\n- \n\n' +
+'## Action Items / Questions\n- [ ] \n';
+mdFile = await DriveAPI.createFile(currentParentId, mdFileName, 'text/markdown', starterMd);
+TemplateManager.fileContentCache[mdFile.id] = starterMd;
+}
+return mdFile;
+},
 
-    // Check if matching .md file already exists
-    const existingItems = await this.listFolderItems(currentParentId);
-    let mdFile = existingItems.find(function (f) {
-      return f.name.toLowerCase() === mdFileName.toLowerCase();
-    });
+async openPdfWithNotes(pdfFile, relativePathParts) {
+const projectFolderId = TemplateManager.activeFolderId;
+if (!projectFolderId) return;
+const feedbackEl = document.getElementById('save-feedback');
+const pdfPane = document.getElementById('pdf-reader-pane');
+const resizer = document.getElementById('pdf-split-resizer');
+const pdfTitle = document.getElementById('pdf-reader-title');
+const pdfFrame = document.getElementById('pdf-viewer-frame');
+try {
+if (feedbackEl) feedbackEl.textContent = 'Opening PDF & notes...';
+const pdfRes = await driveFetch(FILES_API + '/' + pdfFile.id + '?alt=media', { cache: 'no-store' });
+const pdfBlob = await pdfRes.blob();
+if (this.currentPdfBlobUrl) {
+URL.revokeObjectURL(this.currentPdfBlobUrl);
+}
+this.currentPdfBlobUrl = URL.createObjectURL(new Blob([pdfBlob], { type: 'application/pdf' }));
+this.resetSplitLayout();
 
-    if (!mdFile) {
-      const folderBreadcrumb = ['notes'].concat(relativePathParts).join(' / ');
-      const starterMd =
-        '# ' + baseName + ' — Summary Notes\n\n' +
-        '*Source PDF:* `' + pdfFileName + '` (`' + folderBreadcrumb + '`)\n\n' +
-        '## Key Takeaways\n- \n\n' +
-        '## Detailed Notes\n- \n\n' +
-        '## Action Items / Questions\n- [ ] \n';
-
-      mdFile = await DriveAPI.createFile(currentParentId, mdFileName, 'text/markdown', starterMd);
-      TemplateManager.fileContentCache[mdFile.id] = starterMd;
-    }
-
-    return mdFile;
-  },
-
-  // Open PDF on left + matching Markdown file in editor on right
-  async openPdfWithNotes(pdfFile, relativePathParts) {
-    const projectFolderId = TemplateManager.activeFolderId;
-    if (!projectFolderId) return;
-
-    const feedbackEl = document.getElementById('save-feedback');
-    const pdfPane = document.getElementById('pdf-reader-pane');
-    const pdfTitle = document.getElementById('pdf-reader-title');
-    const pdfFrame = document.getElementById('pdf-viewer-frame');
-
-    try {
-      if (feedbackEl) feedbackEl.textContent = 'Opening PDF & notes...';
-
-      // 1. Fetch PDF binary with OAuth header and create local Blob URL
-      const pdfRes = await driveFetch(FILES_API + '/' + pdfFile.id + '?alt=media', { cache: 'no-store' });
-      const pdfBlob = await pdfRes.blob();
-
-      if (this.currentPdfBlobUrl) {
-        URL.revokeObjectURL(this.currentPdfBlobUrl);
-      }
-      this.currentPdfBlobUrl = URL.createObjectURL(new Blob([pdfBlob], { type: 'application/pdf' }));
-
-      if (pdfTitle) pdfTitle.textContent = '📕 ' + pdfFile.name;
-      if (pdfFrame) pdfFrame.src = this.currentPdfBlobUrl;
-      if (pdfPane) pdfPane.style.display = 'flex';
-
-      // 2. Find or create matching .md file in mirrored folder structure
-      const mdFile = await this.ensureMatchingMarkdownFile(projectFolderId, pdfFile.name, relativePathParts);
-
-      // 3. Load matching .md content into TemplateManager and open EditorManager side-by-side
-      TemplateManager.activeFile = mdFile;
-      TemplateManager.activeFileId = mdFile.id;
-
-      if (!Object.prototype.hasOwnProperty.call(TemplateManager.fileContentCache, mdFile.id)) {
-        const mdRes = await driveFetch(FILES_API + '/' + mdFile.id + '?alt=media', { cache: 'no-store' });
-        TemplateManager.fileContentCache[mdFile.id] = await mdRes.text();
-      }
-      TemplateManager.currentRawContent = TemplateManager.fileContentCache[mdFile.id];
+if (pdfTitle) pdfTitle.textContent = '📕 ' + pdfFile.name;
+if (pdfFrame) pdfFrame.src = this.currentPdfBlobUrl;
+if (pdfPane) pdfPane.style.display = 'flex';
+if (resizer) resizer.style.display = 'flex';
+const mdFile = await this.ensureMatchingMarkdownFile(projectFolderId, pdfFile.name, relativePathParts);
+TemplateManager.activeFile = mdFile;
+TemplateManager.activeFileId = mdFile.id;
+if (!Object.prototype.hasOwnProperty.call(TemplateManager.fileContentCache, mdFile.id)) {
+const mdRes = await driveFetch(FILES_API + '/' + mdFile.id + '?alt=media', { cache: 'no-store' });
+TemplateManager.fileContentCache[mdFile.id] = await mdRes.text();
+}
+TemplateManager.currentRawContent = TemplateManager.fileContentCache[mdFile.id];
 
 const breadcrumbCurrent = document.getElementById('breadcrumb-current');
 if (breadcrumbCurrent) {
@@ -244,11 +323,18 @@ alert('Failed to open PDF split view: ' + err.message);
 console.error(err);
 }
 },
-
 async closePdfSplitView() {
 const pdfPane = document.getElementById('pdf-reader-pane');
+const resizer = document.getElementById('pdf-split-resizer');
+const editorPane = document.getElementById('editor-pane');
 const pdfFrame = document.getElementById('pdf-viewer-frame');
-if (pdfPane) pdfPane.style.display = 'none';
+
+if (pdfPane) {
+pdfPane.style.display = 'none';
+pdfPane.classList.remove('pane-collapsed');
+}
+if (resizer) resizer.style.display = 'none';
+if (editorPane) editorPane.classList.remove('pane-collapsed');
 if (pdfFrame) pdfFrame.src = 'about:blank';
 if (this.currentPdfBlobUrl) {
 URL.revokeObjectURL(this.currentPdfBlobUrl);
@@ -257,10 +343,11 @@ this.currentPdfBlobUrl = null;
 if (EditorManager.isEditing) {
 await EditorManager.exitEditMode(false);
 }
-// Return to the project folder's main view
 if (TemplateManager.activeFolder) {
 await TemplateManager.openSubfolder(TemplateManager.activeFolder, null, null, false);
 }
 }
 };
 PdfManager.init();
+
+
