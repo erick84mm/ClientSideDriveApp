@@ -59,6 +59,7 @@ const PickerManager = {
         .setAppId(appId)
         .setOrigin(window.location.origin)
         .setOAuthToken(accessToken)
+        .setDeveloperKey(PICKER_API_KEY)
         .setTitle('Select your "ontrack" folder to grant workspace access')
         .addView(docsView)
         .setCallback(function (data) {
@@ -75,6 +76,7 @@ const PickerManager = {
       picker.setVisible(true);
     });
   }
+
 };
 
 PickerManager.init();
