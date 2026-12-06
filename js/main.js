@@ -84,7 +84,7 @@ gisScript.onload = function () {
         saveSessionToken(tokenResponse.access_token, tokenResponse.expires_in);
         setConnectionStatus(true);
         if (!wasConnected || !DriveManager.rootFolderId) {
-          await DriveManager.initWorkspace(false);
+          await DriveManager.initWorkspace();
         }
       } else {
         setConnectionStatus(false);
@@ -105,30 +105,16 @@ document.head.appendChild(gisScript);
 window.addEventListener('DOMContentLoaded', async function () {
   if (loadSavedSessionToken()) {
     setConnectionStatus(true);
-    await DriveManager.initWorkspace(false);
+    await DriveManager.initWorkspace();
   }
 });
 
-// Wire up login & switch folder buttons
+// Wire up login buttons
 const authBtn = document.getElementById('auth-btn');
 if (authBtn) authBtn.onclick = triggerLogin;
 
 const compactAuthBtn = document.getElementById('compact-auth-btn');
 if (compactAuthBtn) compactAuthBtn.onclick = triggerLogin;
-
-const switchFolderBtn = document.getElementById('switch-folder-btn');
-if (switchFolderBtn) {
-  switchFolderBtn.onclick = function () {
-    DriveManager.switchWorkspaceFolder();
-  };
-}
-
-const compactSwitchFolderBtn = document.getElementById('compact-switch-folder-btn');
-if (compactSwitchFolderBtn) {
-  compactSwitchFolderBtn.onclick = function () {
-    DriveManager.switchWorkspaceFolder();
-  };
-}
 
 // Breadcrumb 'ontrack' click returns to main card index
 const breadcrumbRoot = document.getElementById('breadcrumb-root');
