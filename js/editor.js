@@ -110,6 +110,9 @@ const EditorManager = {
 
     // Always start with right preview panel collapsed
     this.setPreviewCollapsed(true);
+	    if (typeof MarkdownToolbar !== 'undefined') {
+      MarkdownToolbar.syncVisibility();
+    }
 
     if (newFileBtn) newFileBtn.style.display = 'none';
     if (editBtn) editBtn.style.display = 'none';
