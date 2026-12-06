@@ -11,10 +11,10 @@
   <pre id="output"></pre>
 
   <script>
-    const CLIENT_ID = '645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22' + '.apps.googleusercontent.com';
-    const SCOPES = 'https://' + 'googleapis.com';
-    const UPLOAD_URL = 'https://' + 'googleapis.com';
-    const GIS_URL = 'https://' + 'google.com';
+    const CLIENT_ID = ['645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22', 'apps', 'googleusercontent', 'com'].join('.');
+    const SCOPES = 'https://' + ['www', 'googleapis', 'com'].join('.') + '/auth/drive.file';
+    const UPLOAD_URL = 'https://' + ['www', 'googleapis', 'com'].join('.') + '/upload/drive/v3/files?uploadType=multipart';
+    const GIS_URL = 'https://' + ['accounts', 'google', 'com'].join('.') + '/gsi/client';
 
     let tokenClient;
     let accessToken = null;
@@ -36,6 +36,9 @@
           }
         },
       });
+    };
+    gisScript.onerror = () => {
+      document.getElementById('output').textContent = 'Failed to load Google script from: ' + GIS_URL;
     };
     document.head.appendChild(gisScript);
 
