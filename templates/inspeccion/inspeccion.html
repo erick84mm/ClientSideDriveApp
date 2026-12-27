@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inspección Activa — UVIE OI-059</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px 16px; background: #f8fafc; color: #0f172a; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+    .top-bar h1 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+    .action-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .btn { background: #1e40af; color: #fff; border: none; padding: 0.55rem 0.9rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; min-height: 38px; }
+    .btn.secondary { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; }
+    .btn.success { background: #15803d; }
+    details.sec-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; margin-bottom: 1rem; overflow: hidden; }
+    details.sec-card summary { padding: 0.9rem 1.1rem; font-weight: 700; font-size: 0.98rem; background: #f1f5f9; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+    .sec-body { padding: 1.1rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.78rem; font-weight: 700; color: #334155; }
+    input, select, textarea { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; font-family: inherit; }
+    .decision-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 12px; padding: 1.1rem; margin-top: 1rem; }
+    @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <h1>Nueva Verificación (R01 / R02 / R03)</h1>
+      <div class="action-bar">
+        <button class="btn secondary" type="button">Guardar Borrador</button>
+        <button class="btn success" type="button">Finalizar y Sincronizar</button>
+        <button class="btn secondary" type="button">PDF R01 (Lista)</button>
+        <button class="btn secondary" type="button">PDF R02 (Certificado)</button>
+        <button class="btn secondary" type="button">PDF R03 (Boleta)</button>
+      </div>
+    </div>
+
+    <details class="sec-card" open>
+      <summary><span>1. Datos Generales, Instalación y Equipo</span><span>▼</span></summary>
+      <div class="sec-body form-grid">
+        <div class="field"><label>Consecutivo (R01/R02/R03)</label><input type="text" placeholder="OI059-2026-001"></div>
+        <div class="field"><label>Fecha verificación</label><input type="date"></div>
+        <div class="field"><label>Fecha emisión</label><input type="date"></div>
+        <div class="field"><label>Fecha finalización (R02)</label><input type="date"></div>
+        <div class="field"><label>Nombre del verificador</label><input type="text"></div>
+        <div class="field"><label>Nombre establecimiento</label><input type="text"></div>
+        <div class="field"><label>Razón Social</label><input type="text"></div>
+        <div class="field"><label>Cédula jurídica</label><input type="text"></div>
+        <div class="field"><label>Representante legal</label><input type="text"></div>
+        <div class="field"><label>Cédula identidad</label><input type="text"></div>
+        <div class="field"><label>Teléfono</label><input type="tel"></div>
+        <div class="field"><label>Correo electrónico</label><input type="email"></div>
+        <div class="field"><label>N° de catastro</label><input type="text"></div>
+        <div class="field"><label>Tipo de actividad</label><input type="text"></div>
+        <div class="field"><label>Tipo de Uso</label>
+          <select><option>Comercial</option><option>Residencial</option><option>Industrial</option><option>Otro</option></select>
+        </div>
+        <div class="field"><label>Tamaño Empresa (Ley 8262)</label>
+          <select><option>Pequeña</option><option>Mediana</option><option>Grande</option></select>
+        </div>
+        <div class="field"><label>Coordenada Norte</label><input type="text"></div>
+        <div class="field"><label>Coordenada Este</label><input type="text"></div>
+        <div class="field"><label>Provincia</label><input type="text"></div>
+        <div class="field"><label>Cantón</label><input type="text"></div>
+        <div class="field"><label>Distrito</label><input type="text"></div>
+        <div class="field"><label>Año construcción/remodelación</label><input type="number" placeholder="2026"></div>
+        <div class="field"><label>Capacidad instalada (kVA)</label><input type="text"></div>
+        <div class="field"><label>Tensión de servicio (kV)</label><input type="text"></div>
+        <div class="field"><label>Tensión utilizada (V)</label><input type="text"></div>
+        <div class="field full"><label>Dirección exacta</label><textarea rows="2"></textarea></div>
+      </div>
+    </details>
+
+    <details class="sec-card">
+      <summary><span>2. Datos Eléctricos (R02/R03) y Permiso Sanitario</span><span>▼</span></summary>
+      <div class="sec-body form-grid">
+        <div class="field"><label>Empresa distribuidora</label><input type="text"></div>
+        <div class="field"><label>NISE / Contrato</label><input type="text"></div>
+        <div class="field"><label>Número medidor</label><input type="text"></div>
+        <div class="field"><label>N° Permiso de funcionamiento (M.S.)</label><input type="text"></div>
+        <div class="field"><label>Código CIIU (M.S.)</label><input type="text"></div>
+        <div class="field"><label>Clasificación de riesgo (M.S.)</label><input type="text"></div>
+        <div class="field"><label>Sitio de reunión &ge; 100 personas</label><select><option>No</option><option>Sí</option></select></div>
+        <div class="field"><label>Contiene áreas peligrosas</label><select><option>No</option><option>Sí</option></select></div>
+      </div>
+    </details>
+
+    <details class="sec-card">
+      <summary><span>3. Profesionales Registrados en la Obra Eléctrica</span><span>▼</span></summary>
+      <div class="sec-body form-grid">
+        <div class="field"><label>Fecha última verificación</label><input type="date"></div>
+        <div class="field"><label>Profesional última verificación</label><input type="text"></div>
+        <div class="field"><label>Carné prof. última verificación</label><input type="text"></div>
+        <div class="field"><label>Profesional de diseño</label><input type="text"></div>
+        <div class="field"><label>Carné prof. diseño</label><input type="text"></div>
+        <div class="field"><label>Profesional de construcción</label><input type="text"></div>
+        <div class="field"><label>Carné prof. construcción</label><input type="text"></div>
+        <div class="field full"><label>Comentarios profesionales</label><textarea rows="2"></textarea></div>
+      </div>
+    </details>
+
+    <details class="sec-card">
+      <summary><span>4. Seguridad, Equipos de Medición y Método</span><span>▼</span></summary>
+      <div class="sec-body form-grid">
+        <div class="field"><label>EPP requerido</label><input type="text"></div>
+        <div class="field"><label>Otras medidas de seguridad</label><input type="text"></div>
+        <div class="field"><label>Equipos de medición</label><input type="text"></div>
+        <div class="field"><label>Herramientas</label><input type="text"></div>
+        <div class="field"><label>Requerimientos reglamentación empresa</label><input type="text"></div>
+        <div class="field"><label>Persona que acompañó</label><input type="text"></div>
+        <div class="field full"><label>Procedimiento utilizado</label><input type="text"></div>
+        <div class="field full"><label>Comentarios EPP / Equipos</label><textarea rows="2"></textarea></div>
+        <div class="field full"><label>Desviaciones o hallazgos encontrados respecto del alcance original</label><textarea rows="2"></textarea></div>
+      </div>
+    </details>
+
+    <div class="decision-box">
+      <h3 style="margin:0 0 0.75rem 0;">Resultado de la Verificación (Decisión del Verificador)</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Resultado Final</label>
+          <select>
+            <option value="">-- Seleccionar resultado --</option>
+            <option value="Aprobado">Aprobado (Genera R01 + R02 Certificado)</option>
+            <option value="Condicionado">Condicionado (Genera R01 + R03 Boleta)</option>
+            <option value="No Aprobado">No Aprobado (Genera R01 + R03 Boleta)</option>
+          </select>
+        </div>
+        <div class="field"><label>Carné del profesional (CFIA)</label><input type="text"></div>
+        <div class="field"><label>Número de CAPDEE</label><input type="text"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

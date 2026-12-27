@@ -1,23 +1,28 @@
 const SUBFOLDER_CONFIG = [
   {
-    name: 'Research',
-    description: 'Literature notes, experiments, datasets, and reading summaries.',
-    templatePath: 'templates/research/research.html'
+    name: 'Expedientes',
+    description: 'Mis Reportes / Auditoría — Historial y búsqueda de expedientes R01, R02 y R03.',
+    templatePath: 'templates/expedientes/expedientes.html'
   },
   {
-    name: 'CV',
-    description: 'Resume drafts, academic achievements, skills, and portfolio highlights.',
-    templatePath: 'templates/CV/cv.html'
+    name: 'Inspeccion-Activa',
+    description: 'Formulario de verificación eléctrica en campo (R01 Lista, R02 Certificado, R03 Boleta).',
+    templatePath: 'templates/inspeccion/inspeccion.html'
   },
   {
-    name: 'blog',
-    description: 'Draft articles, technical tutorials, essays, and publishing ideas.',
-    templatePath: 'templates/blog/blog.html'
+    name: 'Plantilla-Versiones',
+    description: 'Editor de ítems R01/R02/R03, resaltado oficial amarillo y control de versiones.',
+    templatePath: 'templates/plantillas/plantillas.html'
   },
   {
-    name: 'Video',
-    description: 'Video scripts, storyboards, production checklists, and asset logs.',
-    templatePath: 'templates/Video/video.html'
+    name: 'Bitacora-Inspectores',
+    description: 'Gestión de inspectores (CFIA / CAPDEE), roles y bitácora de auditoría.',
+    templatePath: 'templates/bitacora/bitacora.html'
+  },
+  {
+    name: 'Configuracion-Logos',
+    description: 'Logos institucionales UVIE / Empresa y acreditación ECA para encabezados PDF.',
+    templatePath: 'templates/configuracion/configuracion.html'
   }
 ];
 

@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>VerifyCR — Secure Verification &amp; Drive Workspace</title>
+  <title>VerifyCR — UVIE OI-059 | Sistema de Verificación Eléctrica</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <!-- =========================================================
-       VERIFYCR FULL-PAGE SNAP LANDING & LOGIN EXPERIENCE
+       VERIFYCR · UVIE OI-059 FULL-PAGE SNAP LANDING & LOGIN
        ========================================================= -->
   <div id="landing-experience" class="snap-container">
     <!-- Fixed Top Logo Bar -->
@@ -20,20 +20,21 @@
       <a href="#section-login" class="verify-brand">
         <span class="verify-logo-mark">V</span>
         <span id="app-title" class="verify-logo-text">verifycr</span>
+        <span class="uvie-nav-pill">UVIE OI-059</span>
       </a>
 
       <div class="verify-nav-right">
         <nav class="verify-nav-links" aria-label="Landing sections">
-          <a href="#section-banner" data-i18n="nav_overview">Overview</a>
-          <a href="#section-use-cases" data-i18n="nav_use_cases">Use Cases</a>
-          <a href="#section-about" data-i18n="nav_about">About</a>
-          <a href="#section-contact" data-i18n="nav_contact">Contact</a>
+          <a href="#section-banner" data-i18n="nav_overview">Resumen</a>
+          <a href="#section-use-cases" data-i18n="nav_use_cases">Módulos</a>
+          <a href="#section-about" data-i18n="nav_about">Nosotros</a>
+          <a href="#section-contact" data-i18n="nav_contact">Contacto</a>
         </nav>
 
         <!-- EN / ES Language Picker -->
         <div class="lang-switcher" role="group" aria-label="Language selector">
-          <button type="button" class="lang-btn active" data-lang="en">EN</button>
           <button type="button" class="lang-btn" data-lang="es">ES</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
         </div>
       </div>
     </header>
@@ -42,8 +43,9 @@
     <section id="section-login" class="snap-section login-hero-section">
       <div class="auth-card">
         <div class="auth-card-header">
-          <h1 id="auth-card-title" data-i18n="login_title">Welcome to VerifyCR</h1>
-          <p id="auth-card-subtitle" data-i18n="login_subtitle">Access your private client-side workspace powered by Google Drive.</p>
+          <span class="section-eyebrow" style="margin-bottom:0.65rem;" data-i18n="login_eyebrow">UVIE OI-059 · VERIFICACIÓN ELÉCTRICA</span>
+          <h1 id="auth-card-title" data-i18n="login_title">Acceso de Verificador / Auditor</h1>
+          <p id="auth-card-subtitle" data-i18n="login_subtitle">Inicia sesión con tu cuenta autorizada de Google para gestionar expedientes R01, R02 y R03 directamente en Drive.</p>
         </div>
 
         <!-- Primary Google OAuth Action (Wired to existing #auth-btn) -->
@@ -55,17 +57,17 @@
             <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 10.6 0 12.3s.6 3.3 1.6 5.3l3.7-2.8z"/>
             <path fill="#34A853" d="M12 23.6c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8c1.9 3.9 5.8 6.9 10.4 6.9z"/>
           </svg>
-          <span id="auth-label" data-i18n="login_btn">Sign in with Google</span>
+          <span id="auth-label" data-i18n="login_btn">Iniciar sesión con Google</span>
         </button>
 
-        <div id="status" class="auth-status-note" data-i18n-html="login_status_default">Connect your authorized Google account to load your <strong>ontrack</strong> workspace.</div>
+        <div id="status" class="auth-status-note" data-i18n-html="login_status_default">Conecta tu cuenta autorizada de Google para abrir tu espacio <strong>ontrack</strong>.</div>
 
-        <!-- Existing Dashboard Folder Grid -->
+        <!-- Existing Dashboard Folder Grid (Expands when returning via breadcrumb root) -->
         <div id="folder-grid" class="grid"></div>
       </div>
 
       <a href="#section-banner" class="scroll-cue" aria-label="Scroll down to explore VerifyCR">
-        <span data-i18n="scroll_cue">Scroll to explore</span>
+        <span data-i18n="scroll_cue">Desliza para explorar</span>
         <span class="scroll-arrow">↓</span>
       </a>
     </section>
@@ -73,38 +75,38 @@
     <!-- SECTION 2: VerifyCR Banner Section -->
     <section id="section-banner" class="snap-section banner-section">
       <div class="section-inner">
-        <span class="section-eyebrow" data-i18n="banner_eyebrow">VERIFYCR PLATFORM</span>
-        <h2 data-i18n="banner_title">Zero-Server Verification &amp; Private Document Control</h2>
+        <span class="section-eyebrow" data-i18n="banner_eyebrow">PLATAFORMA VERIFYCR · UVIE OI-059</span>
+        <h2 data-i18n="banner_title">Sistema de Verificación Eléctrica y Trazabilidad en Drive</h2>
         <p class="section-lead" data-i18n="banner_lead">
-          VerifyCR combines client-side speed with your own Google Drive storage—keeping sensitive records, compliance logs, and structured notes completely under your ownership.
+          VerifyCR centraliza listas de chequeo DI-PP-15-R01, certificados R02, boletas R03 y bitácoras de auditoría sin servidores intermedios—manteniendo cada expediente bajo tu control en Google Drive.
         </p>
         <div class="banner-cta-row">
-          <a href="#section-login" class="cta-primary" data-i18n="banner_cta_primary">Sign In Now</a>
-          <a href="#section-use-cases" class="cta-secondary" data-i18n="banner_cta_secondary">Explore Use Cases</a>
+          <a href="#section-login" class="cta-primary" data-i18n="banner_cta_primary">Acceder al Sistema</a>
+          <a href="#section-use-cases" class="cta-secondary" data-i18n="banner_cta_secondary">Ver Módulos</a>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 3: VerifyCR Use Cases Section -->
+    <!-- SECTION 3: VerifyCR Use Cases / Modules Section -->
     <section id="section-use-cases" class="snap-section use-cases-section">
       <div class="section-inner">
-        <span class="section-eyebrow" data-i18n="uc_eyebrow">USE CASES</span>
-        <h2 data-i18n="uc_title">Built for High-Trust Workflows</h2>
+        <span class="section-eyebrow" data-i18n="uc_eyebrow">MÓDULOS DEL SISTEMA</span>
+        <h2 data-i18n="uc_title">Flujo Completo de Inspección y Auditoría</h2>
         <div class="use-case-grid">
           <article class="use-case-card">
+            <div class="uc-icon">📋</div>
+            <h3 data-i18n="uc_1_title">Expedientes e Inspección Activa</h3>
+            <p data-i18n="uc_1_desc">Captura datos generales, parámetros eléctricos, profesionales CFIA/CAPDEE y emite formatos R01, R02 y R03 en campo.</p>
+          </article>
+          <article class="use-case-card">
+            <div class="uc-icon">🗂️</div>
+            <h3 data-i18n="uc_2_title">Plantillas y Control de Versiones</h3>
+            <p data-i18n="uc_2_desc">Administra ítems con resaltado oficial amarillo y publica nuevas versiones con registro histórico de auditoría.</p>
+          </article>
+          <article class="use-case-card">
             <div class="uc-icon">🛡️</div>
-            <h3 data-i18n="uc_1_title">Credential &amp; Compliance Audits</h3>
-            <p data-i18n="uc_1_desc">Maintain verifiable checklists, Markdown SOPs, and side-by-side PDF evidence directly inside encrypted Drive folders.</p>
-          </article>
-          <article class="use-case-card">
-            <div class="uc-icon">📄</div>
-            <h3 data-i18n="uc_2_title">Client Onboarding &amp; KYC</h3>
-            <p data-i18n="uc_2_desc">Review submitted PDFs alongside structured verification notes without uploading client documents to third-party servers.</p>
-          </article>
-          <article class="use-case-card">
-            <div class="uc-icon">⚡</div>
-            <h3 data-i18n="uc_3_title">Private Team Knowledge Base</h3>
-            <p data-i18n="uc_3_desc">Organize role-based folders with instant browser editing, local version history, and zero infrastructure maintenance.</p>
+            <h3 data-i18n="uc_3_title">Bitácora, Inspectores y Logos ECA</h3>
+            <p data-i18n="uc_3_desc">Controla permisos por rol (Inspector, Auditor, Admin), trazabilidad de acciones y encabezados institucionales para PDF.</p>
           </article>
         </div>
       </div>
@@ -113,23 +115,23 @@
     <!-- SECTION 4: VerifyCR About Us Section -->
     <section id="section-about" class="snap-section about-section">
       <div class="section-inner">
-        <span class="section-eyebrow" data-i18n="about_eyebrow">ABOUT US</span>
-        <h2 data-i18n="about_title">Privacy by Architecture, Not Policy</h2>
+        <span class="section-eyebrow" data-i18n="about_eyebrow">NOSOTROS</span>
+        <h2 data-i18n="about_title">Privacidad por Arquitectura, No Solo por Política</h2>
         <p class="section-lead" data-i18n-html="about_lead">
-          At <strong>verifycr.com</strong>, we believe your operational data shouldn't live on another vendor's database. Our client-side architecture runs directly in your browser and syncs straight to your Google Drive.
+          En <strong>verifycr.com</strong> tus expedientes técnicos y reportes de verificación nunca pasan por bases de datos externas. Toda la aplicación opera directo en tu navegador y sincroniza con tu Google Drive.
         </p>
         <div class="about-metrics">
           <div class="metric-box">
-            <strong>100%</strong>
-            <span data-i18n="metric_1">Client-Side Execution</span>
+            <strong>R01·R02·R03</strong>
+            <span data-i18n="metric_1">Formatos Técnicos Oficiales</span>
           </div>
           <div class="metric-box">
-            <strong data-i18n="metric_2_val">Zero</strong>
-            <span data-i18n="metric_2">Third-Party Data Storage</span>
+            <strong data-i18n="metric_2_val">Cero</strong>
+            <span data-i18n="metric_2">Servidores Externos</span>
           </div>
           <div class="metric-box">
-            <strong data-i18n="metric_3_val">Instant</strong>
-            <span data-i18n="metric_3">Markdown &amp; PDF Split View</span>
+            <strong data-i18n="metric_3_val">100%</strong>
+            <span data-i18n="metric_3">Trazabilidad en Google Drive</span>
           </div>
         </div>
       </div>
@@ -138,16 +140,16 @@
     <!-- SECTION 5: VerifyCR Contact Section -->
     <section id="section-contact" class="snap-section contact-section">
       <div class="section-inner contact-inner">
-        <span class="section-eyebrow" data-i18n="contact_eyebrow">CONTACT</span>
-        <h2 data-i18n="contact_title">Get in Touch with VerifyCR</h2>
-        <p class="section-lead" data-i18n="contact_lead">Have questions about enterprise setup, custom domains, or Drive permissions? Send us a message.</p>
+        <span class="section-eyebrow" data-i18n="contact_eyebrow">CONTACTO</span>
+        <h2 data-i18n="contact_title">Contacto y Soporte VerifyCR</h2>
+        <p class="section-lead" data-i18n="contact_lead">¿Consultas sobre acreditación, alta de inspectores o configuración de espacio en Google Drive? Escríbenos.</p>
         <form id="contact-form" class="contact-card">
           <div class="contact-row">
-            <input type="text" data-i18n-placeholder="contact_name_ph" placeholder="Your Name" required>
-            <input type="email" data-i18n-placeholder="contact_email_ph" placeholder="you@company.com" required>
+            <input type="text" data-i18n-placeholder="contact_name_ph" placeholder="Tu Nombre" required>
+            <input type="email" data-i18n-placeholder="contact_email_ph" placeholder="tu@verifycr.com" required>
           </div>
-          <textarea rows="3" data-i18n-placeholder="contact_msg_ph" placeholder="Tell us about your verification workflow..." required></textarea>
-          <button type="submit" id="contact-submit-btn" class="cta-primary" data-i18n="contact_submit">Send Message</button>
+          <textarea rows="3" data-i18n-placeholder="contact_msg_ph" placeholder="Describe tu consulta o requerimiento..." required></textarea>
+          <button type="submit" id="contact-submit-btn" class="cta-primary" data-i18n="contact_submit">Enviar Mensaje</button>
         </form>
       </div>
     </section>
@@ -157,17 +159,17 @@
       <div class="section-inner footer-inner">
         <div class="footer-brand">
           <span class="verify-logo-mark">V</span>
-          <span class="verify-logo-text">verifycr</span>
+          <span class="verify-logo-text">verifycr · UVIE OI-059</span>
         </div>
-        <p class="footer-tagline" data-i18n-html="footer_tagline">Client-side verification &amp; private Drive workspace at <strong>verifycr.com</strong>.</p>
+        <p class="footer-tagline" data-i18n-html="footer_tagline">Sistema de verificación eléctrica y gestión documental privada en <strong>verifycr.com</strong>.</p>
         <div class="footer-links">
-          <a href="#section-login" data-i18n="footer_signin">Sign In</a>
-          <a href="#section-banner" data-i18n="footer_platform">Platform</a>
-          <a href="#section-use-cases" data-i18n="footer_use_cases">Use Cases</a>
-          <a href="#section-about" data-i18n="footer_about">About Us</a>
-          <a href="#section-contact" data-i18n="footer_contact">Contact</a>
+          <a href="#section-login" data-i18n="footer_signin">Acceso</a>
+          <a href="#section-banner" data-i18n="footer_platform">Plataforma</a>
+          <a href="#section-use-cases" data-i18n="footer_use_cases">Módulos</a>
+          <a href="#section-about" data-i18n="footer_about">Nosotros</a>
+          <a href="#section-contact" data-i18n="footer_contact">Contacto</a>
         </div>
-        <p class="footer-copy" data-i18n="footer_copy">&copy; 2026 VerifyCR (verifycr.com). All rights reserved.</p>
+        <p class="footer-copy" data-i18n="footer_copy">&copy; 2026 VerifyCR · UVIE OI-059 (verifycr.com). Todos los derechos reservados.</p>
       </div>
     </footer>
   </div>
@@ -180,12 +182,12 @@
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <div class="sidebar-logo">
-          <span class="logo-badge">V</span>
-          <span class="logo-text">verifycr</span>
+          <span class="logo-badge">OI</span>
+          <span class="logo-text">verifycr · OI-059</span>
         </div>
         <div class="sidebar-top-actions">
-          <button id="new-folder-btn" class="icon-btn" title="Create new subfolder in ontrack" aria-label="New folder">+📁</button>
-          <button id="sidebar-close-btn" class="icon-btn" title="Hide sidebar" aria-label="Hide sidebar">«</button>
+          <button id="new-folder-btn" class="icon-btn" title="Crear nueva carpeta en ontrack" aria-label="New folder">+📁</button>
+          <button id="sidebar-close-btn" class="icon-btn" title="Ocultar barra lateral" aria-label="Hide sidebar">«</button>
         </div>
       </div>
       <div id="sidebar-tree" class="sidebar-tree"></div>
@@ -199,15 +201,15 @@
       <!-- Single Compact Breadcrumb Top Bar -->
       <nav id="breadcrumb-bar" class="breadcrumb-bar" aria-label="Workspace navigation">
         <div class="breadcrumb-left">
-          <button id="sidebar-open-btn" class="icon-btn" title="Show sidebar" aria-label="Show sidebar">☰</button>
+          <button id="sidebar-open-btn" class="icon-btn" title="Mostrar barra lateral" aria-label="Show sidebar">☰</button>
 
           <div class="breadcrumb-nav">
             <div class="breadcrumb-dropdown">
-              <button id="breadcrumb-root" class="crumb-root" type="button" title="Return to dashboard">ontrack</button>
+              <button id="breadcrumb-root" class="crumb-root" type="button" title="Volver a carpetas">ontrack</button>
               <div id="breadcrumb-menu" class="dropdown-menu"></div>
             </div>
             <span class="crumb-sep">/</span>
-            <span id="breadcrumb-current" class="crumb-current">Research</span>
+            <span id="breadcrumb-current" class="crumb-current">Expedientes</span>
           </div>
         </div>
 
@@ -217,41 +219,41 @@
           <!-- New File, Edit, Delete, History, Save & Cancel Controls -->
           <div id="editor-actions" class="editor-actions">
             <span id="save-feedback" class="save-feedback"></span>
-            <button id="new-file-btn" class="action-btn" type="button" data-i18n="ws_new">+ New</button>
-            <button id="edit-btn" class="action-btn" type="button" data-i18n="ws_edit">Edit</button>
-            <button id="delete-file-btn" class="action-btn danger" type="button" data-i18n="ws_delete">Delete</button>
+            <button id="new-file-btn" class="action-btn" type="button" data-i18n="ws_new">+ Nuevo</button>
+            <button id="edit-btn" class="action-btn" type="button" data-i18n="ws_edit">Editar</button>
+            <button id="delete-file-btn" class="action-btn danger" type="button" data-i18n="ws_delete">Eliminar</button>
 
             <div id="history-dropdown" class="breadcrumb-dropdown" style="display:none;">
-              <button id="history-btn" class="action-btn" type="button" data-i18n="ws_history">History ▾</button>
+              <button id="history-btn" class="action-btn" type="button" data-i18n="ws_history">Historial ▾</button>
               <div id="history-menu" class="dropdown-menu history-menu"></div>
             </div>
 
-            <button id="save-btn" class="action-btn primary" type="button" style="display:none;" data-i18n="ws_save">Save</button>
-            <button id="cancel-btn" class="action-btn" type="button" style="display:none;" data-i18n="ws_cancel">Cancel</button>
+            <button id="save-btn" class="action-btn primary" type="button" style="display:none;" data-i18n="ws_save">Guardar</button>
+            <button id="cancel-btn" class="action-btn" type="button" style="display:none;" data-i18n="ws_cancel">Cancelar</button>
           </div>
 
           <!-- Compact Language Toggle Inside Workspace -->
           <div class="lang-switcher compact" role="group" aria-label="Workspace language selector">
-            <button type="button" class="lang-btn active" data-lang="en">EN</button>
             <button type="button" class="lang-btn" data-lang="es">ES</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
           </div>
 
-          <button id="compact-auth-btn" class="compact-auth-btn" type="button" title="Google Drive Connection Status" aria-label="Google Drive Connection Status">
+          <button id="compact-auth-btn" class="compact-auth-btn" type="button" title="Estado de conexión Google Drive" aria-label="Google Drive Connection Status">
             <span class="status-dot disconnected" aria-hidden="true"></span>
           </button>
         </div>
       </nav>
 
       <!-- Live Preview Iframe (View Mode) -->
-      <iframe id="viewer-frame" sandbox="allow-scripts"></iframe>
+      <iframe id="viewer-frame" sandbox="allow-scripts allow-same-origin"></iframe>
 
-      <!-- Full-Height In-Browser Editor + Collapsible Right Live Preview (Edit Mode & PDF Split Mode) -->
+      <!-- Full-Height In-Browser Editor + Collapsible Right Live Preview -->
       <div id="editor-container" class="editor-container" style="display:none;">
         <!-- Left PDF Reader Pane -->
         <div id="pdf-reader-pane" class="pdf-reader-pane" style="display:none;">
           <div class="pdf-reader-header">
-            <span id="pdf-reader-title">📄 Document.pdf</span>
-            <button id="close-pdf-btn" class="action-btn" type="button" data-i18n="ws_close_pdf">Close PDF</button>
+            <span id="pdf-reader-title">📄 Documento.pdf</span>
+            <button id="close-pdf-btn" class="action-btn" type="button" data-i18n="ws_close_pdf">Cerrar PDF</button>
           </div>
           <iframe id="pdf-viewer-frame"></iframe>
         </div>
@@ -266,22 +268,22 @@
         <!-- Markdown / HTML Editor Pane -->
         <div id="editor-pane" class="editor-pane">
           <div id="md-toolbar" class="md-toolbar" style="display:none;"></div>
-          <textarea id="code-editor" spellcheck="false" data-i18n-placeholder="ws_editor_ph" placeholder="Write HTML or Markdown here..."></textarea>
+          <textarea id="code-editor" spellcheck="false" data-i18n-placeholder="ws_editor_ph" placeholder="Escribe HTML o Markdown aquí..."></textarea>
         </div>
 
         <!-- Right Side Preview Panel -->
         <aside id="live-preview-panel" class="live-preview-panel collapsed">
           <button id="preview-toggle-btn" class="preview-toggle-btn" type="button">
             <span id="preview-toggle-arrow" class="preview-arrow">«</span>
-            <span class="preview-label" data-i18n="ws_preview">Preview</span>
+            <span class="preview-label" data-i18n="ws_preview">Vista Previa</span>
           </button>
 
           <div class="live-preview-body">
             <div class="live-preview-header">
-              <span data-i18n="ws_live_preview">Live Preview</span>
+              <span data-i18n="ws_live_preview">Vista Previa en Vivo</span>
               <button id="preview-collapse-btn" class="icon-btn" type="button" aria-label="Collapse preview">»</button>
             </div>
-            <iframe id="live-preview-frame" sandbox="allow-scripts"></iframe>
+            <iframe id="live-preview-frame" sandbox="allow-scripts allow-same-origin"></iframe>
           </div>
         </aside>
       </div>
@@ -291,21 +293,21 @@
   <!-- New File Modal -->
   <div id="new-file-modal" class="modal-backdrop" style="display:none;">
     <div class="modal-card">
-      <h3 data-i18n="modal_new_file_title">Create New Page</h3>
-      <p class="modal-sub"><span data-i18n="modal_creating_inside">Creating inside</span> <strong id="modal-folder-name">folder</strong></p>
+      <h3 data-i18n="modal_new_file_title">Crear Nueva Página</h3>
+      <p class="modal-sub"><span data-i18n="modal_creating_inside">Creando dentro de</span> <strong id="modal-folder-name">carpeta</strong></p>
 
-      <label class="modal-label" for="new-file-name" data-i18n="modal_file_name">File Name</label>
+      <label class="modal-label" for="new-file-name" data-i18n="modal_file_name">Nombre del Archivo</label>
       <div class="modal-input-row">
-        <input type="text" id="new-file-name" placeholder="e.g., meeting-notes" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <input type="text" id="new-file-name" placeholder="ej., expediente-001" autocomplete="off" autocapitalize="none" spellcheck="false">
         <select id="new-file-ext">
           <option value=".md">.md (Markdown)</option>
-          <option value=".html">.html (HTML Page)</option>
+          <option value=".html">.html (Página HTML)</option>
         </select>
       </div>
 
       <div class="modal-footer">
-        <button id="modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancel</button>
-        <button id="modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_edit">Create &amp; Edit</button>
+        <button id="modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancelar</button>
+        <button id="modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_edit">Crear y Editar</button>
       </div>
     </div>
   </div>
@@ -313,22 +315,22 @@
   <!-- New Folder Modal -->
   <div id="new-folder-modal" class="modal-backdrop" style="display:none;">
     <div class="modal-card">
-      <h3 data-i18n="modal_new_folder_title">Create New Folder</h3>
-      <p class="modal-sub"><span data-i18n="modal_adding_inside">Adding subfolder inside</span> <strong>ontrack</strong></p>
+      <h3 data-i18n="modal_new_folder_title">Crear Nueva Carpeta</h3>
+      <p class="modal-sub"><span data-i18n="modal_adding_inside">Agregando subcarpeta dentro de</span> <strong>ontrack</strong></p>
 
-      <label class="modal-label" for="new-folder-name" data-i18n="modal_folder_name">Folder Name</label>
+      <label class="modal-label" for="new-folder-name" data-i18n="modal_folder_name">Nombre de la Carpeta</label>
       <div class="modal-input-row">
-        <input type="text" id="new-folder-name" placeholder="e.g., Projects" autocomplete="off">
+        <input type="text" id="new-folder-name" placeholder="ej., Auditorias-2026" autocomplete="off">
       </div>
 
-      <label class="modal-label" for="new-folder-desc" data-i18n="modal_folder_desc">Short Description</label>
+      <label class="modal-label" for="new-folder-desc" data-i18n="modal_folder_desc">Descripción Breve</label>
       <div class="modal-input-row">
-        <input type="text" id="new-folder-desc" placeholder="e.g., Active prototypes and specs" autocomplete="off">
+        <input type="text" id="new-folder-desc" placeholder="ej., Expedientes de verificación técnica" autocomplete="off">
       </div>
 
       <div class="modal-footer">
-        <button id="folder-modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancel</button>
-        <button id="folder-modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_folder">Create Folder</button>
+        <button id="folder-modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancelar</button>
+        <button id="folder-modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_folder">Crear Carpeta</button>
       </div>
     </div>
   </div>
@@ -353,10 +355,10 @@
     document.getElementById('contact-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const btn = document.getElementById('contact-submit-btn');
-      btn.textContent = window.VerifyLang ? window.VerifyLang.t('contact_sent') : 'Message Sent ✓';
+      btn.textContent = window.VerifyLang ? window.VerifyLang.t('contact_sent') : 'Mensaje Enviado ✓';
       btn.disabled = true;
       setTimeout(() => {
-        btn.textContent = window.VerifyLang ? window.VerifyLang.t('contact_submit') : 'Send Message';
+        btn.textContent = window.VerifyLang ? window.VerifyLang.t('contact_submit') : 'Enviar Mensaje';
         btn.disabled = false;
         e.target.reset();
       }, 2500);

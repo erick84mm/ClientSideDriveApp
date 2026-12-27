@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bitácora e Inspectores — UVIE OI-059</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px 16px; background: #f8fafc; color: #0f172a; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    h1 { margin: 0 0 1rem 0; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.1rem; margin-bottom: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 0.85rem; }
+    label { display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem; }
+    input, select { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
+    .btn { background: #1e40af; color: #fff; border: none; padding: 0.6rem 1rem; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+    .table-scroll { overflow-x: auto; margin-top: 0.85rem; }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 0.85rem; }
+    th, td { padding: 0.65rem 0.8rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f1f5f9; }
+    @media (max-width: 768px) { .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Gestión de Inspectores y Bitácora</h1>
+    <div class="card">
+      <h3 style="margin-top:0;">Gestión de Inspectores y Auditores</h3>
+      <div class="grid-3">
+        <div><label>ID (ej: INSP-02)</label><input type="text" placeholder="INSP-02"></div>
+        <div><label>Nombre completo</label><input type="text"></div>
+        <div><label>Carné CFIA</label><input type="text"></div>
+        <div><label>N° CAPDEE</label><input type="text"></div>
+        <div>
+          <label>Rol</label>
+          <select>
+            <option>Inspector (solo ve sus reportes)</option>
+            <option>Auditor (ve todos los reportes y bitácora)</option>
+            <option>Admin (acceso total + editor versiones)</option>
+          </select>
+        </div>
+        <div><label>Correo Google Autorizado</label><input type="email" placeholder="inspector@gmail.com"></div>
+      </div>
+      <button class="btn" type="button">Guardar Inspector en Drive</button>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Nombre</th><th>Carné CFIA</th><th>CAPDEE</th><th>Rol</th><th>Activo</th></tr></thead>
+          <tbody><tr><td colspan="6" style="color:#64748b;">Cargando inspectores desde Google Drive...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+        <h3 style="margin:0;">Bitácora de Auditoría (Google Drive)</h3>
+        <button class="btn" type="button">Recargar Bitácora</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Fecha/Hora</th><th>Usuario</th><th>Rol</th><th>Acción</th><th>Objetivo</th><th>Detalle</th></tr></thead>
+          <tbody><tr><td colspan="6" style="color:#64748b;">Sin eventos registrados.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
