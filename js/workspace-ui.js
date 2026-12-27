@@ -51,19 +51,12 @@ const DriveManager = {
       '  <meta charset="UTF-8">\n' +
       '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
       '  <title>' + name + '</title>\n' +
-      '  <link rel="stylesheet" href="styles.css">\n' +
       '</head>\n' +
       '<body style="font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 0 auto; padding: 20px 16px; color: #1e293b; line-height: 1.6;">\n' +
       '  <h1>📁 ' + name + '</h1>\n  <p>' + (description || 'Bienvenido a esta carpeta de trabajo.') + '</p>\n' +
-      '  <script src="main.js"><\/script>\n' +
       '</body>\n</html>';
 
-    await Promise.all([
-      DriveAPI.createFile(newFolder.id, 'index.html', 'text/html', starterHtml),
-      DriveAPI.createFile(newFolder.id, 'styles.css', 'text/css', '/* Estilos personalizados para ' + name + ' */\n'),
-      DriveAPI.createFile(newFolder.id, 'main.js', 'application/javascript', '// Lógica personalizada para ' + name + '\n')
-    ]);
-
+    await DriveAPI.createFile(newFolder.id, 'index.html', 'text/html', starterHtml);
     await this.refreshFolderList();
     return newFolder;
   },
@@ -87,7 +80,7 @@ const DriveManager = {
         return f.name.toLowerCase();
       }));
 
-      // 2. Only create missing UVIE OI-059 folders (uploads index.html, styles.css, main.js)
+      // 2. Only create missing UVIE OI-059 folders using each folder's single self-contained index.html
       const missingConfigs = SUBFOLDER_CONFIG.filter(function (cfg) {
         return !existingNames.has(cfg.name.toLowerCase());
       });
@@ -96,16 +89,8 @@ const DriveManager = {
         if (statusEl) statusEl.textContent = 'Creando módulos del sistema UVIE OI-059...';
         await Promise.all(missingConfigs.map(async function (cfg) {
           const sub = await DriveAPI.createFolder(cfg.name, cfg.description, rootFolder.id);
-          const [htmlTpl, localCss, localJs] = await Promise.all([
-            TemplateManager.fetchLocalTemplate(cfg.dir + '/index.html'),
-            TemplateManager.fetchLocalTemplate(cfg.dir + '/styles.css'),
-            TemplateManager.fetchLocalTemplate(cfg.dir + '/main.js')
-          ]);
-          await Promise.all([
-            DriveAPI.createFile(sub.id, 'index.html', 'text/html', htmlTpl),
-            DriveAPI.createFile(sub.id, 'styles.css', 'text/css', localCss),
-            DriveAPI.createFile(sub.id, 'main.js', 'application/javascript', localJs)
-          ]);
+          const htmlTpl = await TemplateManager.fetchLocalTemplate(cfg.templatePath);
+          await DriveAPI.createFile(sub.id, 'index.html', 'text/html', htmlTpl);
         }));
         existingSubfolders = await DriveAPI.listSubfolders(rootFolder.id);
       }
@@ -140,7 +125,7 @@ const DriveManager = {
     const preset = SUBFOLDER_CONFIG.find(function (c) {
       return c.name.toLowerCase() === folderName.toLowerCase();
     });
-    return preset ? preset.dir + '/index.html' : null;
+    return preset ? preset.templatePath : null;
   },
 
   openWorkspaceFolder(folder, specificFileId) {
