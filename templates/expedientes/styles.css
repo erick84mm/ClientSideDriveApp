@@ -1,0 +1,5 @@
+/* Specific overrides for Expedientes table on mobile */
+@media (max-width: 768px) {
+  .container { padding: 0 8px 40px; }
+}
+

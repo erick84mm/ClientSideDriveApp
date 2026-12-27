@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plantilla y Versiones — UVIE OI-059</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h2>Editor de Ítems y Control de Versiones</h2>
+      <p style="color:var(--muted);margin-top:0;">
+        Marca con <strong>Amarillo</strong> los ítems que corresponden al resaltado amarillo del formato oficial. Cada cambio que publiques crea un nuevo registro en <code>Registro_Versiones</code> en Google Drive sin afectar reportes históricos.
+      </p>
+
+      <div class="grid" style="margin-bottom:10px;">
+        <label class="field">Versión R01<input type="text" id="ver-r01" value="05"></label>
+        <label class="field">Versión R02<input type="text" id="ver-r02" value="02"></label>
+        <label class="field">Versión R03<input type="text" id="ver-r03" value="02"></label>
+        <label class="field">Documento modificado
+          <select id="ver-doc">
+            <option value="DI-PP-15-R01">DI-PP-15-R01 (Lista de Chequeo)</option>
+            <option value="DI-PP-15-R02">DI-PP-15-R02 (Certificado)</option>
+            <option value="DI-PP-15-R03">DI-PP-15-R03 (Informe/Boleta)</option>
+            <option value="General">General (Todos)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field" style="margin-bottom:10px;">Motivo del cambio (obligatorio para auditoría)
+        <input type="text" id="ver-motivo" placeholder="Ej: Actualización de referencia técnica RTCR / NFPA 70...">
+      </label>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" type="button" onclick="guardarNuevaVersionPlantilla()">Publicar Nueva Versión (Local + Drive)</button>
+        <button class="btn btn-ok" type="button" onclick="agregarSeccionPlantilla()">+ Agregar Sección</button>
+      </div>
+    </div>
+
+    <div id="plantilla-editor-list"></div>
+
+    <div class="card">
+      <h3>Historial de Versiones (Registro de Auditoría)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Fecha</th>
+              <th>Documento</th>
+              <th>Anterior</th>
+              <th>Nueva</th>
+              <th>Autor</th>
+              <th>Motivo</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-versiones"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+  <script src="uvie-core.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
+

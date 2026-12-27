@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bitácora e Inspectores — UVIE OI-059</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h3>Gestión de Inspectores y Auditores</h3>
+      <div class="grid" style="margin-bottom:10px;">
+        <label class="field">ID (ej: INSP-02)<input type="text" id="u-id" placeholder="INSP-02"></label>
+        <label class="field">Nombre completo<input type="text" id="u-nombre"></label>
+        <label class="field">Carné CFIA<input type="text" id="u-carne"></label>
+        <label class="field">N° CAPDEE<input type="text" id="u-capdee"></label>
+        <label class="field">Rol
+          <select id="u-rol">
+            <option value="Inspector">Inspector (solo ve sus reportes)</option>
+            <option value="Auditor">Auditor (ve todos los reportes y bitácora)</option>
+            <option value="Admin">Admin (acceso total + editor versiones)</option>
+          </select>
+        </label>
+        <label class="field">PIN de acceso<input type="password" id="u-pin"></label>
+      </div>
+      <button class="btn btn-primary" type="button" onclick="guardarInspector()">Guardar Inspector en Drive</button>
+
+      <div class="table-wrap" style="margin-top:12px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>Carné</th>
+              <th>CAPDEE</th>
+              <th>Rol</th>
+              <th>Activo</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-inspectores"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <h3 style="margin:0;">Bitácora de Auditoría (Google Drive)</h3>
+        <button class="btn" type="button" onclick="cargarBitacoraDrive()">Recargar Bitácora</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha/Hora</th>
+              <th>Usuario</th>
+              <th>Rol</th>
+              <th>Acción</th>
+              <th>Objetivo</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-bitacora">
+            <tr><td colspan="6" style="text-align:center;color:var(--muted);">Sin registros cargados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+  <script src="uvie-core.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,7 @@
+/* Specific mobile adjustments for Plantilla & Versiones item rows */
+@media (max-width: 768px) {
+  #plantilla-editor-list input[type="text"] {
+    width: 100% !important;
+  }
+}
+

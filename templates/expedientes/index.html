@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expedientes de Verificación — UVIE OI-059</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;">Expedientes de Verificación</h2>
+          <span id="sync-status" class="badge b-muted">Listo</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" type="button" onclick="irANuevaVerificacion()">+ Nueva Verificación</button>
+          <button class="btn" type="button" onclick="actualizarListaDrive()">Actualizar desde Google Drive</button>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-bottom:12px;">
+        <label class="field">Buscar (Consecutivo / Establecimiento)
+          <input type="text" id="flt-texto" placeholder="Ej: UVIE-OI-059..." oninput="renderListaInspecciones()">
+        </label>
+        <label class="field" id="flt-inspector-wrap">Filtrar por Inspector
+          <select id="flt-inspector" onchange="renderListaInspecciones()">
+            <option value="">Todos los inspectores</option>
+          </select>
+        </label>
+        <label class="field">Filtrar por Resultado
+          <select id="flt-resultado" onchange="renderListaInspecciones()">
+            <option value="">Todos</option>
+            <option value="Aprobado">Aprobado</option>
+            <option value="Condicionado">Condicionado</option>
+            <option value="No Aprobado">No Aprobado</option>
+            <option value="Pendiente">Pendiente</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Consecutivo</th>
+              <th>Fecha</th>
+              <th>Establecimiento</th>
+              <th>Inspector</th>
+              <th>Resultado</th>
+              <th>Estado / Drive</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-inspecciones"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+  <script src="uvie-core.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
+

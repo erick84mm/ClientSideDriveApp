@@ -182,6 +182,11 @@ const TemplateManager = {
         console.warn('PDF scan skipped:', err);
       }
     }
+	    // Bundle sibling styles.css & main.js if present in the same folder
+    if (file.name.toLowerCase() === 'index.html' && this.activeFolderId) {
+      rawText = await this.bundleFolderAssets(this.activeFolderId, rawText);
+    }
+
 
     this.renderContentToFrame(file.name, rawText, 'viewer-frame');
   },
@@ -252,6 +257,44 @@ const TemplateManager = {
 
     viewerFrame.removeAttribute('srcdoc');
     viewerFrame.srcdoc = finalHtml;
-  }
+  },
+
+  async bundleFolderAssets(folderId, htmlText) {
+    try {
+      const query = "'" + folderId + "' in parents and trashed = false";
+      const res = await driveFetch(
+        FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name)',
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      const files = Array.isArray(data.files) ? data.files : [];
+
+      const cssFile = files.find(f => f.name.toLowerCase() === 'styles.css');
+      const jsFile = files.find(f => f.name.toLowerCase() === 'main.js');
+      const sharedJsFile = files.find(f => f.name.toLowerCase() === 'uvie-core.js');
+
+      let out = htmlText;
+      if (cssFile) {
+        const cssRes = await driveFetch(FILES_API + '/' + cssFile.id + '?alt=media', { cache: 'no-store' });
+        const cssCode = await cssRes.text();
+        out = out.replace(/<link[^>]*href=["']styles\.css["'][^>]*>/i, '<style>\n' + cssCode + '\n</style>');
+      }
+      if (sharedJsFile) {
+        const sRes = await driveFetch(FILES_API + '/' + sharedJsFile.id + '?alt=media', { cache: 'no-store' });
+        const sCode = await sRes.text();
+        out = out.replace(/<script[^>]*src=["']uvie-core\.js["'][^>]*><\/script>/i, '<script>\n' + sCode + '\n<\/script>');
+      }
+      if (jsFile) {
+        const jsRes = await driveFetch(FILES_API + '/' + jsFile.id + '?alt=media', { cache: 'no-store' });
+        const jsCode = await jsRes.text();
+        out = out.replace(/<script[^>]*src=["']main\.js["'][^>]*><\/script>/i, '<script>\n' + jsCode + '\n<\/script>');
+      }
+      return out;
+    } catch (err) {
+      console.warn('Asset bundling skipped:', err);
+      return htmlText;
+    }
+  },
+
 };
 

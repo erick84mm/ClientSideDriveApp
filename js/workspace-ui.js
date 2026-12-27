@@ -1,28 +1,28 @@
 const SUBFOLDER_CONFIG = [
   {
     name: 'Expedientes',
-    description: 'Mis Reportes / Auditoría — Historial y búsqueda de expedientes R01, R02 y R03.',
-    templatePath: 'templates/expedientes/expedientes.html'
+    description: 'Mis Reportes / Auditoría — Expedientes R01, R02 y R03.',
+    dir: 'templates/expedientes'
   },
   {
     name: 'Inspeccion-Activa',
-    description: 'Formulario de verificación eléctrica en campo (R01 Lista, R02 Certificado, R03 Boleta).',
-    templatePath: 'templates/inspeccion/inspeccion.html'
+    description: 'Formulario de verificación eléctrica en campo (R01, R02, R03).',
+    dir: 'templates/inspeccion'
   },
   {
     name: 'Plantilla-Versiones',
-    description: 'Editor de ítems R01/R02/R03, resaltado oficial amarillo y control de versiones.',
-    templatePath: 'templates/plantillas/plantillas.html'
+    description: 'Editor de ítems R01/R02/R03 y control de versiones.',
+    dir: 'templates/plantillas'
   },
   {
     name: 'Bitacora-Inspectores',
-    description: 'Gestión de inspectores (CFIA / CAPDEE), roles y bitácora de auditoría.',
-    templatePath: 'templates/bitacora/bitacora.html'
+    description: 'Gestión de inspectores (CFIA/CAPDEE) y bitácora de auditoría.',
+    dir: 'templates/bitacora'
   },
   {
     name: 'Configuracion-Logos',
-    description: 'Logos institucionales UVIE / Empresa y acreditación ECA para encabezados PDF.',
-    templatePath: 'templates/configuracion/configuracion.html'
+    description: 'Conexión Google Drive / Apps Script y logos institucionales PDF.',
+    dir: 'templates/configuracion'
   }
 ];
 
@@ -86,11 +86,23 @@ const DriveManager = {
       });
 
       if (missingConfigs.length > 0) {
-        if (statusEl) statusEl.textContent = 'Creating starter folders...';
+        if (statusEl) statusEl.textContent = 'Creando carpetas del sistema UVIE OI-059...';
+        const sharedCore = await TemplateManager.fetchLocalTemplate('templates/shared/uvie-core.js');
+        const sharedCss = await TemplateManager.fetchLocalTemplate('templates/shared/uvie-base.css');
+
         await Promise.all(missingConfigs.map(async function (cfg) {
           const sub = await DriveAPI.createFolder(cfg.name, cfg.description, rootFolder.id);
-          const templateHtml = await TemplateManager.fetchLocalTemplate(cfg.templatePath);
-          await DriveAPI.createFile(sub.id, 'index.html', 'text/html', templateHtml);
+          const [htmlTpl, localCss, localJs] = await Promise.all([
+            TemplateManager.fetchLocalTemplate(cfg.dir + '/index.html'),
+            TemplateManager.fetchLocalTemplate(cfg.dir + '/styles.css'),
+            TemplateManager.fetchLocalTemplate(cfg.dir + '/main.js')
+          ]);
+          await Promise.all([
+            DriveAPI.createFile(sub.id, 'index.html', 'text/html', htmlTpl),
+            DriveAPI.createFile(sub.id, 'styles.css', 'text/css', sharedCss + '\n' + localCss),
+            DriveAPI.createFile(sub.id, 'uvie-core.js', 'application/javascript', sharedCore),
+            DriveAPI.createFile(sub.id, 'main.js', 'application/javascript', localJs)
+          ]);
         }));
         existingSubfolders = await DriveAPI.listSubfolders(rootFolder.id);
       }

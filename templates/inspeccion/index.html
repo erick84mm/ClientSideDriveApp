@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inspección Activa — UVIE OI-059</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+        <div>
+          <h2 id="ed-titulo" style="margin:0;">Nueva Verificación</h2>
+          <span id="ed-ver-badge" class="badge b-muted">R01 v05 | R02 v02 | R03 v02</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button class="btn" type="button" onclick="nuevaInspeccion()">+ Limpiar / Nueva</button>
+          <button class="btn" type="button" onclick="guardarInspeccionActual(false)">Guardar Borrador</button>
+          <button class="btn btn-ok" type="button" onclick="guardarInspeccionActual(true)">Finalizar y Sincronizar</button>
+          <button class="btn btn-primary" type="button" onclick="abrirPreviewPDF('R01')">PDF R01 (Lista)</button>
+          <button class="btn btn-primary" id="btn-pdf-r02" type="button" onclick="abrirPreviewPDF('R02')" disabled>PDF R02 (Certificado)</button>
+          <button class="btn btn-warn" id="btn-pdf-r03" type="button" onclick="abrirPreviewPDF('R03')" disabled>PDF R03 (Boleta)</button>
+        </div>
+      </div>
+
+      <!-- 1. Datos Generales -->
+      <details class="sec-box" open>
+        <summary><span>1. Datos Generales, Instalación y Equipo</span><span>▼</span></summary>
+        <div class="sec-body">
+          <div class="grid">
+            <label class="field">Consecutivo (R01/R02/R03)<input type="text" id="f-consecutivo"></label>
+            <label class="field">Fecha verificación<input type="date" id="f-fechaVerificacion"></label>
+            <label class="field">Fecha emisión<input type="date" id="f-fechaEmision"></label>
+            <label class="field">Fecha finalización (R02)<input type="date" id="f-fechaFinalizacion"></label>
+            <label class="field">Nombre del verificador<input type="text" id="f-verificadorNombre" readonly></label>
+            <label class="field">Nombre establecimiento<input type="text" id="f-nombreEstablecimiento"></label>
+            <label class="field">Razón Social<input type="text" id="f-razonSocial"></label>
+            <label class="field">Cédula jurídica<input type="text" id="f-cedulaJuridica"></label>
+            <label class="field">Representante legal<input type="text" id="f-representanteLegal"></label>
+            <label class="field">Cédula identidad<input type="text" id="f-cedulaIdentidad"></label>
+            <label class="field">Teléfono<input type="text" id="f-telefono"></label>
+            <label class="field">Correo electrónico<input type="email" id="f-correo"></label>
+            <label class="field">N° de catastro<input type="text" id="f-catastro"></label>
+            <label class="field">Tipo de actividad<input type="text" id="f-tipoActividad"></label>
+            <label class="field">Tipo de Uso<select id="f-tipoUso"><option>Comercial</option><option>Residencial</option><option>Industrial</option><option>Otro</option></select></label>
+            <label class="field">Tamaño Empresa (Ley 8262)<select id="f-tamanoEmpresa"><option>Pequeña</option><option>Mediana</option><option>Grande</option></select></label>
+            <label class="field">Coordenada Norte<input type="text" id="f-coordNorte"></label>
+            <label class="field">Coordenada Este<input type="text" id="f-coordEste"></label>
+            <label class="field">Provincia<input type="text" id="f-provincia"></label>
+            <label class="field">Cantón<input type="text" id="f-canton"></label>
+            <label class="field">Distrito<input type="text" id="f-distrito"></label>
+            <label class="field">Año construcción/remodelación<input type="number" id="f-anioConstruccion"></label>
+            <label class="field">Capacidad instalada (kVA)<input type="text" id="f-capacidadKVA"></label>
+            <label class="field">Tensión de servicio (kV)<input type="text" id="f-tensionServicio"></label>
+            <label class="field">Tensión utilizada (V)<input type="text" id="f-tensionUtilizada"></label>
+          </div>
+          <label class="field">Dirección exacta<textarea id="f-direccionExacta"></textarea></label>
+
+          <h4>Datos Eléctricos (R02/R03) y Permiso Sanitario</h4>
+          <div class="grid">
+            <label class="field">Empresa distribuidora<input type="text" id="f-empresaDistribuidora"></label>
+            <label class="field">NISE / Contrato<input type="text" id="f-nise"></label>
+            <label class="field">Número medidor<input type="text" id="f-numMedidor"></label>
+            <label class="field">N° Permiso de funcionamiento (M.S.)<input type="text" id="f-numPermisoMS"></label>
+            <label class="field">Código CIIU (M.S.)<input type="text" id="f-ciiu"></label>
+            <label class="field">Clasificación de riesgo (M.S.)<input type="text" id="f-riesgoMS"></label>
+            <label class="field">Sitio de reunión &ge; 100 personas<select id="f-sitio100"><option value="No">No</option><option value="Si">Sí</option></select></label>
+            <label class="field">Contiene áreas peligrosas<select id="f-areasPeligrosas"><option value="Si">Sí</option><option value="No">No</option></select></label>
+          </div>
+
+          <h4>Profesionales Registrados en la Obra Eléctrica</h4>
+          <div class="grid">
+            <label class="field">Fecha última verificación (Día/Mes/Año)<input type="text" id="f-fechaUltVer"></label>
+            <label class="field">Profesional última verificación<input type="text" id="f-profUltVer"></label>
+            <label class="field">Carné prof. última verificación<input type="text" id="f-carneUltVer"></label>
+            <label class="field">Profesional de diseño<input type="text" id="f-profDiseno"></label>
+            <label class="field">Carné prof. diseño<input type="text" id="f-carneDiseno"></label>
+            <label class="field">Profesional de construcción<input type="text" id="f-profConstruccion"></label>
+            <label class="field">Carné prof. construcción<input type="text" id="f-carneConstruccion"></label>
+          </div>
+          <label class="field">Comentarios profesionales<textarea id="f-comentariosProf"></textarea></label>
+
+          <h4>Seguridad, Equipos de Medición y Método</h4>
+          <div class="grid-2">
+            <label class="field">EPP requerido<input type="text" id="f-epp"></label>
+            <label class="field">Otras medidas de seguridad<input type="text" id="f-otrasMedidas"></label>
+            <label class="field">Equipos de medición<input type="text" id="f-equiposMedicion"></label>
+            <label class="field">Herramientas<input type="text" id="f-herramientas"></label>
+            <label class="field">Requerimientos reglamentación empresa<input type="text" id="f-reqEmpresa"></label>
+            <label class="field">Persona que acompañó<input type="text" id="f-acompanante"></label>
+            <label class="field">Procedimiento utilizado<input type="text" id="f-procedimiento"></label>
+            <label class="field">Comentarios EPP / Equipos<input type="text" id="f-comentariosSeguridad"></label>
+          </div>
+          <label class="field">Desviaciones o hallazgos encontrados respecto del alcance original<textarea id="f-desviaciones"></textarea></label>
+        </div>
+      </details>
+
+      <!-- 2–17 Checklist Dinámico -->
+      <div id="checklist-container"></div>
+
+      <!-- Decisión Final -->
+      <div class="card" style="background:#f8fafc;">
+        <h3>Resultado de la Verificación (Decisión del Verificador)</h3>
+        <div class="grid">
+          <label class="field">Resultado Final
+            <select id="f-resultado" onchange="actualizarBotonesResultado()">
+              <option value="Pendiente">-- Seleccionar resultado --</option>
+              <option value="Aprobado">Aprobado (Genera R01 + R02 Certificado)</option>
+              <option value="Condicionado">Condicionado (Genera R01 + R03 Boleta)</option>
+              <option value="No Aprobado">No Aprobado (Genera R01 + R03 Boleta)</option>
+            </select>
+          </label>
+          <label class="field">Carné del profesional<input type="text" id="f-verificadorCarne"></label>
+          <label class="field">Número de CAPDEE<input type="text" id="f-verificadorCapdee"></label>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Vista Previa PDF -->
+  <div id="preview-modal" class="hidden">
+    <div class="preview-toolbar">
+      <strong id="preview-title">Vista Previa PDF</strong>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+        <button class="btn" type="button" onclick="cerrarPreview()">Cerrar</button>
+      </div>
+    </div>
+    <div id="print-area"></div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="uvie-core.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
+
