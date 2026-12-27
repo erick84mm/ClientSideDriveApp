@@ -1,12 +1,6 @@
 window.UviePdf = {
   esc(s) {
-    return String(s ?? "").replace(/[&<>"']/g, function (m) {
-      if (m === "&") return "&amp;";
-      if (m === "<") return "&lt;";
-      if (m === ">") return "&gt;";
-      if (m === '"') return "&quot;";
-      return "\x27";
-    });
+    return String(s ?? "").replace(/[&<>"']/g, m => m === "&" ? "&amp;" : m === "<" ? "&lt;" : m === ">" ? "&gt;" : m === '"' ? "&quot;" : "\x27");
   },
 
   fmtDateCR(iso) {
@@ -41,12 +35,8 @@ window.UviePdf = {
   },
 
   renderR01(insp, fallbackTemplate) {
-    const e = this.esc.bind(this);
-    const d = this.fmtDateCR.bind(this);
-    const g = insp.general;
-    const tpl = (insp.plantillaSnapshot && insp.plantillaSnapshot.secciones && insp.plantillaSnapshot.secciones.length)
-      ? insp.plantillaSnapshot
-      : fallbackTemplate;
+    const e = this.esc.bind(this), d = this.fmtDateCR.bind(this), g = insp.general;
+    const tpl = insp.plantillaSnapshot?.secciones?.length ? insp.plantillaSnapshot : fallbackTemplate;
     const v = insp.versionesUsadas?.R01 || tpl.versiones?.R01 || "05";
 
     let html = this.headerHTML("Informe de la condición de la instalación eléctrica", "DI-PP-15-R01", v, insp, fallbackTemplate);
@@ -94,45 +84,38 @@ window.UviePdf = {
         const st = insp.items[it.codigo] || { estado: "", evidencias: [] };
         const rowCls = it.amarillo ? (st.estado === "NO Cumple" ? "pdf-row-yellow-red" : "pdf-row-yellow") : "";
         html += `<tr class="${rowCls}">
-          <td><strong>${e(it.codigo)}</strong></td>
-          <td>${e(it.ref)}</td>
-          <td>${e(it.desc)}</td>
+          <td><strong>${e(it.codigo)}</strong></td><td>${e(it.ref)}</td><td>${e(it.desc)}</td>
           <td style="text-align:center;"><strong>${st.estado === 'Cumple' ? 'X' : ''}</strong></td>
           <td style="text-align:center;"><strong>${st.estado === 'NO Cumple' ? 'X' : ''}</strong></td>
           <td style="text-align:center;"><strong>${st.estado === 'N/A' ? 'X' : ''}</strong></td>
         </tr>`;
-        if (st.evidencias && st.evidencias.length) {
-          html += `<tr class="pdf-ev-row"><td colspan="6">
-            <strong>Evidencia Ítem ${e(it.codigo)}:</strong>
-            <div class="pdf-ev-grid" style="margin-top:4px;">
-              ${st.evidencias.map((ev, i) => `<div class="pdf-ev-item">
-                ${ev.dataUrl ? `<img src="${ev.dataUrl}">` : ""}
+        if (st.evidencias?.length) {
+          html += `<tr class="pdf-ev-row"><td colspan="6"><strong>Evidencia Ítem ${e(it.codigo)}:</strong>
+            <div class="pdf-ev-grid" style="margin-top:4px;">${st.evidencias.map((ev, i) => {
+              const imgSrc = ev.objectUrl || ev.dataUrl || "";
+              return `<div class="pdf-ev-item">
+                ${imgSrc ? `<img src="${imgSrc}">` : ""}
                 <div><strong>Evidencia ${i + 1}:</strong> ${e(ev.texto || "Sin descripción")}</div>
-              </div>`).join("")}
-            </div>
-          </td></tr>`;
+              </div>`;
+            }).join("")}</div></td></tr>`;
         }
       });
-      html += `<tr><td colspan="6"><strong>Observaciones:</strong> ${e(insp.seccionesObs[sec.id] || "")}</td></tr>
-      </tbody></table>`;
+      html += `<tr><td colspan="6"><strong>Observaciones:</strong> ${e(insp.seccionesObs[sec.id] || "")}</td></tr></tbody></table>`;
     });
 
     html += `<div class="avoid-break" style="margin-top:8px;">
       <table class="pdf-table">
-        <tr>
-          <th style="width:130px;">RESULTADO</th>
+        <tr><th style="width:130px;">RESULTADO</th>
           <td style="text-align:center;">Aprobado: <strong>[${insp.resultado === 'Aprobado' ? 'X' : ' '}]</strong></td>
           <td style="text-align:center;">Condicionado: <strong>[${insp.resultado === 'Condicionado' ? 'X' : ' '}]</strong></td>
-          <td style="text-align:center;">No Aprobado: <strong>[${insp.resultado === 'No Aprobado' ? 'X' : ' '}]</strong></td>
-        </tr>
+          <td style="text-align:center;">No Aprobado: <strong>[${insp.resultado === 'No Aprobado' ? 'X' : ' '}]</strong></td></tr>
         <tr><td><strong>Nombre del Verificador</strong></td><td colspan="3">${e(insp.inspector.nombre)}</td></tr>
         <tr><td><strong>Carné del profesional</strong></td><td>${e(insp.inspector.carne)}</td><td><strong>Número de CAPDEE</strong></td><td>${e(insp.inspector.capdee)}</td></tr>
         <tr><td><strong>Firma</strong></td><td colspan="3"><div class="pdf-sign-box"></div></td></tr>
       </table>
       <p style="font-size:8.5px;margin:4px 0;"><strong>Nota:</strong> 1- Los items marcados de color amarillo son numerales del RTCR 458:2011 los cuales al marcar en la verificación "NO Cumple" automáticamente condiciona la inspección como "NO APROBADA". Si marca con una x la casilla de "No Cumple" automáticamente se cambia a color rojo. 2- En caso de que la verificación de las instalaciones eléctricas de como resultado "NO Aprobado", significa que no podrá renovar su Permiso Sanitario de Funcionamiento, hasta tanto no corrija dichos incumplimientos.</p>
     </div>
-    <div class="pdf-glossary">
-      <strong>Glosario</strong>
+    <div class="pdf-glossary"><strong>Glosario</strong>
       <p><strong>1. Planos de eléctricos actualizados:</strong> Son los planos actualizados usados para el diseño y construcción de la instalación eléctrica del inmueble. Considera plantas de distribución de tomacorrientes, salidas especiales, áreas clasificadas, telecomunicaciones, iluminación normal, iluminación de emergencia, alarma de incendio, sistema de control, puesta a tierra, protección contra descargas atmosféricas, entre otros.</p>
       <p><strong>2. Diagramas unifilares:</strong> Es una representación de los componentes y sus interacciones de un determinado sistema, donde se muestran características relevantes y la identificación en forma única de sus componentes.</p>
       <p><strong>3. Verificación:</strong> Entiéndase verificación como la constatación ocular o comprobación mediante muestreo, medición, prueba de laboratorio o análisis de documentos, que se lleva a cabo para evaluar la conformidad de la instalación eléctrica con el Código Eléctrico de Costa Rica para la seguridad de la vida y la propiedad.</p>
@@ -147,11 +130,8 @@ window.UviePdf = {
   },
 
   sharedSummaryRows(insp) {
-    const e = this.esc.bind(this);
-    const d = this.fmtDateCR.bind(this);
-    const g = insp.general;
-    return `
-    <div class="pdf-sec-title">Datos del establecimiento</div>
+    const e = this.esc.bind(this), d = this.fmtDateCR.bind(this), g = insp.general;
+    return `<div class="pdf-sec-title">Datos del establecimiento</div>
     <table class="pdf-table">
       <tr><td><strong>Consecutivo:</strong></td><td colspan="3">${e(g.consecutivo)}</td></tr>
       <tr><td><strong>Fecha de verificación:</strong></td><td>${e(d(g.fechaVerificacion))}</td><td><strong>Fecha de emisión:</strong></td><td>${e(d(g.fechaEmision))}</td></tr>
@@ -162,15 +142,9 @@ window.UviePdf = {
   },
 
   sharedFooterRows(insp, includeCompletionDate) {
-    const e = this.esc.bind(this);
-    const g = insp.general;
-    const ff = (g.fechaFinalizacion || "").split("-");
-    const dateRow = includeCompletionDate
-      ? `<tr><td><strong>Fecha de finalización de la verificación:</strong></td><td colspan="3">Día: ${e(ff[2] || "")} &nbsp;&nbsp; Mes: ${e(ff[1] || "")} &nbsp;&nbsp; Año: ${e(ff[0] || "")}</td></tr>`
-      : "";
-
-    return `
-    <table class="pdf-table">
+    const e = this.esc.bind(this), g = insp.general, ff = (g.fechaFinalizacion || "").split("-");
+    const dateRow = includeCompletionDate ? `<tr><td><strong>Fecha de finalización de la verificación:</strong></td><td colspan="3">Día: ${e(ff[2] || "")} &nbsp;&nbsp; Mes: ${e(ff[1] || "")} &nbsp;&nbsp; Año: ${e(ff[0] || "")}</td></tr>` : "";
+    return `<table class="pdf-table">
       <tr><th colspan="2">Datos de la instalación</th><th colspan="2">Datos del permiso sanitario de funcionamiento</th></tr>
       <tr><td><strong>Empresa distribuidora:</strong></td><td>${e(g.empresaDistribuidora)}</td><td><strong>Número de permiso sanitario:</strong></td><td>${e(g.numPermisoMS)}</td></tr>
       <tr><td><strong>NISE/Contrato:</strong></td><td>${e(g.nise)}</td><td><strong>Sitio de reunión para 100 o más personas:</strong></td><td>Sí: [${g.sitio100 === 'Si' ? 'X' : ' '}] &nbsp;&nbsp; No: [${g.sitio100 === 'No' ? 'X' : ' '}]</td></tr>
@@ -186,35 +160,22 @@ window.UviePdf = {
   },
 
   renderR02(insp, fallbackTemplate) {
-    const v = insp.versionesUsadas?.R02 || "02";
-    return this.headerHTML("Certificado de conformidad de la verificación de la instalación eléctrica", "DI-PP-15-R02", v, insp, fallbackTemplate) +
-      this.sharedSummaryRows(insp) + `
-      <div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
-      <table class="pdf-table">
-        <tr>
-          <td style="width:95px;text-align:center;vertical-align:middle;font-weight:700;background:#dcfce7;">[X] Aprobado</td>
-          <td>Esta Unidad de Verificación (UVIE) a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que la instalación eléctrica, materiales y equipos no presentan un riesgo para las personas ni para la propiedad conforme a lo establecido en el decreto mencionado. Por lo tanto, da como APROBADO el informe de verificación de la instalación eléctrica. Este Organismo de Inspección debidamente acreditado emite este certificado de conformidad en cumplimiento a lo estipulado en el artículo 5.2.4.2 del Decreto Ejecutivo No. 36979-MEIC con sus reformas y la norma INTE/ISO 17020.</td>
-        </tr>
-      </table>` +
+    return this.headerHTML("Certificado de conformidad de la verificación de la instalación eléctrica", "DI-PP-15-R02", insp.versionesUsadas?.R02 || "02", insp, fallbackTemplate) +
+      this.sharedSummaryRows(insp) + `<div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
+      <table class="pdf-table"><tr><td style="width:95px;text-align:center;vertical-align:middle;font-weight:700;background:#dcfce7;">[X] Aprobado</td>
+      <td>Esta Unidad de Verificación (UVIE) a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que la instalación eléctrica, materiales y equipos no presentan un riesgo para las personas ni para la propiedad conforme a lo establecido en el decreto mencionado. Por lo tanto, da como APROBADO el informe de verificación de la instalación eléctrica. Este Organismo de Inspección debidamente acreditado emite este certificado de conformidad en cumplimiento a lo estipulado en el artículo 5.2.4.2 del Decreto Ejecutivo No. 36979-MEIC con sus reformas y la norma INTE/ISO 17020.</td></tr></table>` +
       this.sharedFooterRows(insp, true);
   },
 
   renderR03(insp, fallbackTemplate) {
-    const v = insp.versionesUsadas?.R03 || "02";
-    const isCond = insp.resultado === "Condicionado";
-    const isNoAp = insp.resultado === "No Aprobado";
-    return this.headerHTML("Informe de la verificación de la instalación eléctrica", "DI-PP-15-R03", v, insp, fallbackTemplate) +
-      this.sharedSummaryRows(insp) + `
-      <div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
+    const isCond = insp.resultado === "Condicionado", isNoAp = insp.resultado === "No Aprobado";
+    return this.headerHTML("Informe de la verificación de la instalación eléctrica", "DI-PP-15-R03", insp.versionesUsadas?.R03 || "02", insp, fallbackTemplate) +
+      this.sharedSummaryRows(insp) + `<div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
       <table class="pdf-table">
-        <tr>
-          <td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isCond ? 'background:#fef9c3;' : ''}">[${isCond ? 'X' : ' '}] Condicionada</td>
-          <td>Esta UVIE a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que las instalaciones eléctricas, materiales y equipos presentan algún riesgo subsanable para las personas o para la propiedad conforme con lo establecido en el decreto mencionado. Por lo tanto, da como CONDICIONADO el informe de verificación de la instalación eléctrica en el cual el propietario se compromete a realizar modificaciones correspondientes en un plazo de implementación de acuerdo con el artículo 5.2.8 del Decreto Ejecutivo 36979-MEIC.</td>
-        </tr>
-        <tr>
-          <td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isNoAp ? 'background:#fee2e2;' : ''}">[${isNoAp ? 'X' : ' '}] No aprobada</td>
-          <td>El profesional a cargo de la verificación de las instalaciones eléctricas determina que las instalaciones eléctricas, materiales y equipos incumplen alguno de los numerales señalados en el artículo 5.2.3, 5.2.5.2 o 5.2.6.2 según corresponda del Anexo C o presentan un “Peligro inminente” o “Alto riesgo” para la vida y la seguridad de las personas conforme a lo establecido en el Anexo B del Decreto mencionado. Por lo tanto, da como NO APROBADO el informe de verificación de la instalación eléctrica.</td>
-        </tr>
+        <tr><td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isCond ? 'background:#fef9c3;' : ''}">[${isCond ? 'X' : ' '}] Condicionada</td>
+        <td>Esta UVIE a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que las instalaciones eléctricas, materiales y equipos presentan algún riesgo subsanable para las personas o para la propiedad conforme con lo establecido en el decreto mencionado. Por lo tanto, da como CONDICIONADO el informe de verificación de la instalación eléctrica en el cual el propietario se compromete a realizar modificaciones correspondientes en un plazo de implementación de acuerdo con el artículo 5.2.8 del Decreto Ejecutivo 36979-MEIC.</td></tr>
+        <tr><td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isNoAp ? 'background:#fee2e2;' : ''}">[${isNoAp ? 'X' : ' '}] No aprobada</td>
+        <td>El profesional a cargo de la verificación de las instalaciones eléctricas determina que las instalaciones eléctricas, materiales y equipos incumplen alguno de los numerales señalados en el artículo 5.2.3, 5.2.5.2 o 5.2.6.2 según corresponda del Anexo C o presentan un “Peligro inminente” o “Alto riesgo” para la vida y la seguridad de las personas conforme a lo establecido en el Anexo B del Decreto mencionado. Por lo tanto, da como NO APROBADO el informe de verificación de la instalación eléctrica.</td></tr>
       </table>` +
       this.sharedFooterRows(insp, false);
   }

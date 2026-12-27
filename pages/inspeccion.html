@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inspección Activa — UVIE OI-059</title>
   <style>
-    :root { --primary:#0f3d5e; --primary-light:#1a5b8a; --bg:#f1f5f9; --card:#fff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; --ok:#15803d; --ok-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2; --warn:#a16207; --warn-bg:#fef9c3; }
+    :root { --primary:#0f3d5e; --primary-light:#1a5b8a; --bg:#f1f5f9; --card:#fff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; --ok:#15803d; --bad:#b91c1c; --warn:#a16207; --warn-bg:#fef9c3; }
     * { box-sizing: border-box; }
     body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.4; }
     .hidden { display:none !important; }
@@ -27,6 +27,7 @@
     .btn-warn { background:#ca8a04; color:#fff; border-color:#ca8a04; }
     .btn-sm { padding:5px 9px; font-size:12px; }
     .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; }
+    .b-ok { background:#dcfce7; color:var(--ok); }
     .b-warn { background:var(--warn-bg); color:var(--warn); }
     .b-muted { background:#e2e8f0; color:#475569; }
 
@@ -50,6 +51,7 @@
     .ev-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px; margin-top:8px; }
     .ev-card { border:1px solid var(--border); border-radius:6px; padding:8px; background:#f8fafc; display:flex; flex-direction:column; gap:6px; }
     .ev-card img { max-width:100%; max-height:170px; object-fit:contain; border-radius:4px; background:#fff; }
+    .ev-img-placeholder { height:120px; border:1px dashed #cbd5e1; border-radius:4px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted); }
     #toast { position:fixed; bottom:18px; right:18px; z-index:999; background:#0f172a; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,.25); display:none; }
 
     @media (max-width:768px) {
@@ -102,7 +104,10 @@
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
         <div>
           <h2 id="ed-titulo" style="margin:0;">Nueva Verificación</h2>
-          <span id="ed-ver-badge" class="badge b-muted">R01 v05 | R02 v02 | R03 v02</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+            <span id="ed-ver-badge" class="badge b-muted">R01 v05 | R02 v02 | R03 v02</span>
+            <span id="ed-img-stats" class="badge b-muted">0 fotos</span>
+          </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">
           <button class="btn" type="button" onclick="volverAExpedientes()">← Expedientes</button>
@@ -153,7 +158,6 @@
 
   <div id="toast"></div>
   <script src="../js/csv_parser.js"></script>
-  <script src="../js/pdf-reports.js"></script>
   <script>
     const LS_TPL = "uvie_tpl_v1", LS_USERS = "uvie_users_v1", LS_OPEN_ID = "uvie_open_insp_id", LS_OPEN_DRIVE = "uvie_open_insp_drive", LS_OPEN_CONTEXT = "uvie_open_context";
     const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", Activo: "SI" }];
@@ -218,6 +222,7 @@
     ];
 
     const MAPPED_KEYS = GENERAL_GROUPS.flatMap(g => [...g.fields, ...(g.after || [])]).filter(f => !f.skipMap).map(f => f.k);
+    const objectUrlCache = new Map();
 
     let state = {
       template: JSON.parse(localStorage.getItem(LS_TPL) || "null") || { versiones: { R01: "05", R02: "02", R03: "02" }, logoDataUrl: "", logoEcaDataUrl: "", secciones: [] },
@@ -225,6 +230,18 @@
       currentUser: null,
       activeInsp: null
     };
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => m === "&" ? "&amp;" : m === "<" ? "&lt;" : m === ">" ? "&gt;" : m === '"' ? "&quot;" : "\x27");
+    }
+    function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : iso; }
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+    function toast(msg, ms = 3200) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    }
 
     function renderFieldControl(f) {
       const id = `f-${f.k}`;
@@ -268,12 +285,17 @@
       window.location.href = "expedientes.html";
     }
 
+    /* ================= INDEXEDDB (DOSSIERS + IMAGE BLOBS) ================= */
     let dbPromise = null;
     function openDB() {
       if (dbPromise) return dbPromise;
       dbPromise = new Promise((resolve, reject) => {
-        const req = indexedDB.open("UVIE_OI059_DB", 1);
-        req.onupgradeneeded = e => { if (!e.target.result.objectStoreNames.contains("inspecciones")) e.target.result.createObjectStore("inspecciones", { keyPath: "id" }); };
+        const req = indexedDB.open("UVIE_OI059_DB", 2);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("inspecciones")) db.createObjectStore("inspecciones", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("evidencia_blobs")) db.createObjectStore("evidencia_blobs", { keyPath: "blobKey" });
+        };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
@@ -300,19 +322,42 @@
       });
     }
 
-    function toast(msg, ms = 3200) {
-      const el = document.getElementById("toast");
-      el.textContent = msg; el.style.display = "block";
-      clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    async function idbPutBlob(blobKey, blob) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("evidencia_blobs", "readwrite");
+        tx.objectStore("evidencia_blobs").put({ blobKey: String(blobKey), blob });
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
     }
 
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, m => m === "&" ? "&amp;" : m === "<" ? "&lt;" : m === ">" ? "&gt;" : m === '"' ? "&quot;" : "\x27");
+    async function idbGetBlob(blobKey) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("evidencia_blobs", "readonly");
+        const req = tx.objectStore("evidencia_blobs").get(String(blobKey));
+        req.onsuccess = () => res(req.result ? req.result.blob : null);
+        req.onerror = () => rej(req.error);
+      });
     }
 
-    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    async function idbDeleteBlob(blobKey) {
+      if (!blobKey) return;
+      if (objectUrlCache.has(blobKey)) {
+        URL.revokeObjectURL(objectUrlCache.get(blobKey));
+        objectUrlCache.delete(blobKey);
+      }
+      const db = await openDB();
+      return new Promise((res) => {
+        const tx = db.transaction("evidencia_blobs", "readwrite");
+        tx.objectStore("evidencia_blobs").delete(String(blobKey));
+        tx.oncomplete = () => res();
+        tx.onerror = () => res();
+      });
+    }
 
-    function compressImage(file, maxW = 1000, quality = 0.72) {
+    function compressImageToBlob(file, maxW = 1000, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -323,7 +368,7 @@
             const canvas = document.createElement("canvas");
             canvas.width = w; canvas.height = h;
             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", quality));
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Error generando JPEG")), "image/jpeg", quality);
           };
           img.onerror = reject; img.src = reader.result;
         };
@@ -331,12 +376,83 @@
       });
     }
 
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function resolveEvidenceDisplayUrl(ev) {
+      if (ev.dataUrl) return ev.dataUrl;
+      if (ev.blobKey && objectUrlCache.has(ev.blobKey)) return objectUrlCache.get(ev.blobKey);
+
+      let blob = ev.blobKey ? await idbGetBlob(ev.blobKey) : null;
+      if (!blob && ev.driveFileId && window.parent?.UvieDrive?.downloadImageBlob) {
+        try {
+          blob = await window.parent.UvieDrive.downloadImageBlob(ev.driveFileId);
+          if (blob && ev.blobKey) await idbPutBlob(ev.blobKey, blob);
+        } catch (e) {
+          console.warn("No se pudo descargar imagen desde Drive:", ev.fileName, e);
+        }
+      }
+
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        if (ev.blobKey) objectUrlCache.set(ev.blobKey, url);
+        return url;
+      }
+      return "";
+    }
+
+    async function hydrateVisibleSectionImages(secId) {
+      const secEl = document.querySelector(`details.sec-box[data-sec="${CSS.escape(String(secId))}"]`);
+      if (!secEl || !secEl.open) return;
+
+      const imgs = secEl.querySelectorAll("img[data-ev-code]");
+      for (const img of imgs) {
+        if (img.dataset.loaded === "1") continue;
+        const code = img.dataset.evCode;
+        const idx = Number(img.dataset.evIdx);
+        const ev = state.activeInsp?.items?.[code]?.evidencias?.[idx];
+        if (!ev) continue;
+        const url = await resolveEvidenceDisplayUrl(ev);
+        if (url) {
+          img.src = url;
+          img.dataset.loaded = "1";
+          const ph = img.parentElement?.querySelector(".ev-img-placeholder");
+          if (ph) ph.remove();
+        }
+      }
+    }
+
+    function updateImageStatsBadge() {
+      const insp = state.activeInsp;
+      if (!insp) return;
+      let total = 0, pending = 0;
+      Object.values(insp.items || {}).forEach(it => {
+        (it.evidencias || []).forEach(ev => {
+          if (ev.blobKey || ev.driveFileId || ev.dataUrl) {
+            total++;
+            if (!ev.driveSaved) pending++;
+          }
+        });
+      });
+      const badge = document.getElementById("ed-img-stats");
+      if (!badge) return;
+      badge.textContent = pending > 0 ? `${total} fotos (${pending} por subir)` : `${total} fotos en Drive ✓`;
+      badge.className = `badge ${pending > 0 ? "b-warn" : (total > 0 ? "b-ok" : "b-muted")}`;
+    }
+
     function nuevaInspeccion() {
       [LS_OPEN_ID, LS_OPEN_DRIVE, LS_OPEN_CONTEXT].forEach(k => localStorage.removeItem(k));
       state.currentUser = resolveActiveInspector();
       const u = state.currentUser, tplSnap = structuredClone(state.template);
       state.activeInsp = {
-        id: "INSP-" + Date.now(), driveFileId: "", pendienteSync: true, estado: "Borrador", resultado: "Pendiente",
+        id: "INSP-" + Date.now(), driveFolderId: "", driveImagesFolderId: "", driveFileId: "",
+        pendienteSync: true, estado: "Borrador", resultado: "Pendiente",
         versionesUsadas: { ...tplSnap.versiones }, plantillaSnapshot: tplSnap,
         inspector: { id: u.Inspector_ID, nombre: u.Nombre, carne: u.Carne, capdee: u.CAPDEE },
         general: {
@@ -371,6 +487,7 @@
       document.getElementById("f-verificadorCapdee").value = insp.inspector.capdee || "";
       document.getElementById("f-resultado").value = insp.resultado || "Pendiente";
       actualizarBotonesResultado();
+      updateImageStatsBadge();
       renderChecklist();
     }
 
@@ -388,7 +505,6 @@
       document.getElementById("btn-pdf-r02").disabled = (res !== "Aprobado");
       document.getElementById("btn-pdf-r03").disabled = (res !== "Condicionado" && res !== "No Aprobado");
     }
-
     function renderChecklist() {
       const insp = state.activeInsp;
       const tpl = insp.plantillaSnapshot?.secciones?.length ? insp.plantillaSnapshot : state.template;
@@ -402,18 +518,25 @@
           const st = insp.items[it.codigo] || { estado: "", evidencias: [] };
           const yCls = it.amarillo ? "is-yellow" : "";
           const ncCls = (it.amarillo && st.estado === "NO Cumple") ? "is-nocumple" : "";
-          const evHtml = (st.evidencias || []).map((ev, idx) => `
-            <div class="ev-card">
-              ${ev.dataUrl ? `<img src="${ev.dataUrl}" alt="Evidencia">` : ""}
+          const evHtml = (st.evidencias || []).map((ev, idx) => {
+            const hasPhoto = !!(ev.blobKey || ev.driveFileId || ev.dataUrl);
+            const cachedSrc = ev.dataUrl || (ev.blobKey && objectUrlCache.get(ev.blobKey)) || "";
+            const imgBlock = hasPhoto
+              ? `<img src="${cachedSrc}" data-ev-code="${esc(it.codigo)}" data-ev-idx="${idx}" data-loaded="${cachedSrc ? "1" : "0"}" alt="Evidencia">
+                 ${cachedSrc ? "" : `<div class="ev-img-placeholder">Cargando foto (${esc(ev.fileName || "JPEG")})...</div>`}`
+              : "";
+
+            return `<div class="ev-card">
+              ${imgBlock}
               <textarea placeholder="Explicación técnica de la evidencia (${esc(it.codigo)})..." oninput="updEvText('${esc(it.codigo)}',${idx},this.value)">${esc(ev.texto || "")}</textarea>
               <button class="btn btn-sm btn-bad" type="button" onclick="delEv('${esc(it.codigo)}',${idx})">Eliminar evidencia</button>
-            </div>`).join("");
+            </div>`;
+          }).join("");
 
           return `<div class="item-card ${yCls} ${ncCls}" id="card-${esc(it.codigo)}">
             <div class="item-head">
               <div class="item-info">
-                <span class="item-code">${esc(it.codigo)}</span>
-                <span class="item-ref">${esc(it.ref)}</span>
+                <span class="item-code">${esc(it.codigo)}</span><span class="item-ref">${esc(it.ref)}</span>
                 ${it.amarillo ? `<span class="badge b-warn">Referencia Amarilla</span>` : ""}
                 <div class="item-desc">${esc(it.desc)}</div>
               </div>
@@ -434,7 +557,8 @@
           </div>`;
         }).join("");
 
-        return `<details class="sec-box" data-sec="${esc(sec.id)}" ${abiertas.has(String(sec.id)) ? "open" : ""}>
+        const isOpen = abiertas.has(String(sec.id));
+        return `<details class="sec-box" data-sec="${esc(sec.id)}" ${isOpen ? "open" : ""} ontoggle="if(this.open) hydrateVisibleSectionImages('${esc(sec.id)}')">
           <summary><span>${esc(sec.titulo)}</span><span>▼</span></summary>
           <div class="sec-body">${itemsHtml}
             <label class="field">Observaciones de la sección ${esc(sec.id)}
@@ -443,6 +567,9 @@
           </div>
         </details>`;
       }).join("");
+
+      abiertas.forEach(secId => hydrateVisibleSectionImages(secId));
+      updateImageStatsBadge();
       window.scrollTo(0, scrollY);
     }
 
@@ -451,67 +578,393 @@
       return state.activeInsp.items[codigo];
     }
 
-    function setItemState(codigo, val) { ensureItem(codigo).estado = val; renderChecklist(); }
+    function setItemState(codigo, val) {
+      ensureItem(codigo).estado = val;
+      renderChecklist();
+    }
 
     async function addFotosItem(codigo, input) {
       if (!input.files?.length) return;
       const item = ensureItem(codigo);
-      toast("Procesando imagen...");
-      for (const file of input.files) {
-        item.evidencias.push({ dataUrl: await compressImage(file, 1000, 0.72), texto: "", driveSaved: false });
-      }
+      const files = Array.from(input.files);
       input.value = "";
+      toast(`Procesando ${files.length} imagen(es)...`);
+
+      const bridge = window.parent?.UvieDrive;
+      const folderName = (document.getElementById("f-consecutivo")?.value || state.activeInsp.general.consecutivo || state.activeInsp.id).trim();
+      let folders = null;
+      if (bridge?.ensureDossierFolders) {
+        try {
+          folders = await bridge.ensureDossierFolders(folderName, state.activeInsp.driveFolderId, state.activeInsp.driveImagesFolderId);
+          state.activeInsp.driveFolderId = folders.dossierFolderId;
+          state.activeInsp.driveImagesFolderId = folders.imagesFolderId;
+        } catch (e) { /* offline fallback */ }
+      }
+
+      for (const file of files) {
+        const blob = await compressImageToBlob(file, 1000, 0.72);
+        const seq = String(item.evidencias.length + 1).padStart(2, "0");
+        const safeCode = String(codigo).replace(/[^a-zA-Z0-9._-]/g, "_");
+        const fileName = `${safeCode}_${seq}_${Date.now().toString().slice(-4)}.jpg`;
+        const blobKey = `${state.activeInsp.id}__${fileName}`;
+
+        await idbPutBlob(blobKey, blob);
+        const objUrl = URL.createObjectURL(blob);
+        objectUrlCache.set(blobKey, objUrl);
+
+        const evObj = {
+          fileName,
+          blobKey,
+          driveFileId: "",
+          texto: "",
+          driveSaved: false
+        };
+
+        if (folders?.imagesFolderId && bridge?.uploadImageBlob) {
+          try {
+            const uploadedId = await bridge.uploadImageBlob(folders.imagesFolderId, fileName, blob);
+            evObj.driveFileId = uploadedId;
+            evObj.driveSaved = true;
+          } catch (e) {
+            console.warn("Subida diferida de imagen (quedó en IndexedDB):", fileName, e);
+          }
+        }
+
+        item.evidencias.push(evObj);
+      }
+
+      await idbPut(state.activeInsp);
       renderChecklist();
-      toast("Evidencia agregada al ítem " + codigo);
+      toast(`Evidencia agregada al ítem ${codigo} ✓`);
     }
 
-    function addNotaEv(codigo) { ensureItem(codigo).evidencias.push({ dataUrl: "", texto: "", driveSaved: false }); renderChecklist(); }
-    function updEvText(codigo, idx, val) { state.activeInsp.items[codigo].evidencias[idx].texto = val; }
-    function delEv(codigo, idx) { state.activeInsp.items[codigo].evidencias.splice(idx, 1); renderChecklist(); }
+    function addNotaEv(codigo) {
+      ensureItem(codigo).evidencias.push({ fileName: "", blobKey: "", driveFileId: "", texto: "", driveSaved: true });
+      renderChecklist();
+    }
+
+    function updEvText(codigo, idx, val) {
+      state.activeInsp.items[codigo].evidencias[idx].texto = val;
+    }
+
+    async function delEv(codigo, idx) {
+      const ev = state.activeInsp.items[codigo]?.evidencias?.[idx];
+      if (!ev) return;
+      if (ev.blobKey) await idbDeleteBlob(ev.blobKey);
+      if (ev.driveFileId && window.parent?.DriveAPI?.trashFile) {
+        try { await window.parent.DriveAPI.trashFile(ev.driveFileId); } catch (e) { /* ignore */ }
+      }
+      state.activeInsp.items[codigo].evidencias.splice(idx, 1);
+      await idbPut(state.activeInsp);
+      renderChecklist();
+    }
 
     async function guardarInspeccionActual(finalizar) {
       if (!state.activeInsp) return;
       leerCamposGeneralesAlEstado();
-      if (finalizar && state.activeInsp.resultado === "Pendiente") return toast("Selecciona el Resultado Final antes de finalizar.");
+      if (finalizar && state.activeInsp.resultado === "Pendiente") {
+        return toast("Selecciona el Resultado Final antes de finalizar.");
+      }
 
       state.activeInsp.estado = finalizar ? "Finalizado" : "Borrador";
       state.activeInsp.pendienteSync = true;
       await idbPut(state.activeInsp);
 
       const bridge = window.parent?.UvieDrive;
-      if (!bridge) return toast("Guardado localmente en el navegador.");
+      if (!bridge) {
+        return toast("Guardado localmente en IndexedDB.");
+      }
 
       try {
-        toast("Guardando expediente en Google Drive...");
-        const safeName = (state.activeInsp.general.consecutivo || state.activeInsp.id).replace(/[^a-zA-Z0-9_-]/g, "_") + ".json";
-        state.activeInsp.driveFileId = await bridge.writeJsonFile("Expedientes", safeName, state.activeInsp);
+        toast("Sincronizando carpeta e imágenes en Google Drive...");
+        const folderName = (state.activeInsp.general.consecutivo || state.activeInsp.id).trim();
+        const folders = await bridge.ensureDossierFolders(folderName, state.activeInsp.driveFolderId, state.activeInsp.driveImagesFolderId);
+        state.activeInsp.driveFolderId = folders.dossierFolderId;
+        state.activeInsp.driveImagesFolderId = folders.imagesFolderId;
+
+        // Upload any pending images into Expedientes/<Consecutivo>/images/
+        let uploadedCount = 0;
+        for (const [codigo, item] of Object.entries(state.activeInsp.items || {})) {
+          for (const ev of (item.evidencias || [])) {
+            if (ev.driveSaved || (!ev.blobKey && !ev.dataUrl)) continue;
+            let blob = ev.blobKey ? await idbGetBlob(ev.blobKey) : null;
+            if (!blob && ev.dataUrl) {
+              const r = await fetch(ev.dataUrl);
+              blob = await r.blob();
+            }
+            if (blob) {
+              const fname = ev.fileName || `${codigo.replace(/[^a-zA-Z0-9._-]/g, "_")}_${Date.now()}.jpg`;
+              ev.driveFileId = await bridge.uploadImageBlob(folders.imagesFolderId, fname, blob, ev.driveFileId);
+              ev.fileName = fname;
+              ev.driveSaved = true;
+              delete ev.dataUrl;
+              uploadedCount++;
+            }
+          }
+        }
+
+        // Save lightweight expediente.json inside Expedientes/<Consecutivo>/
+        const jsonFileId = await bridge.saveDossierInFolder(folders.dossierFolderId, state.activeInsp);
+        state.activeInsp.driveFileId = jsonFileId;
         state.activeInsp.pendienteSync = false;
         await idbPut(state.activeInsp);
+        updateImageStatsBadge();
 
         await bridge.logAudit(
-          state.currentUser.Nombre, state.currentUser.Rol,
+          state.currentUser.Nombre,
+          state.currentUser.Rol,
           finalizar ? "FINALIZAR_VERIFICACION" : "GUARDAR_BORRADOR",
           state.activeInsp.general.consecutivo || state.activeInsp.id,
-          `Establecimiento: ${state.activeInsp.general.nombreEstablecimiento || "-"} | Resultado: ${state.activeInsp.resultado}`
+          `Establecimiento: ${state.activeInsp.general.nombreEstablecimiento || "-"} | Resultado: ${state.activeInsp.resultado}${uploadedCount ? ` | +${uploadedCount} fotos` : ""}`
         );
+
         toast(finalizar ? "Expediente finalizado y guardado en Google Drive ✓" : "Borrador sincronizado con Google Drive ✓");
       } catch (e) {
         toast("Guardado local; error en Drive: " + e.message, 4500);
       }
     }
 
-    function abrirPreviewPDF(tipo) {
+    /* ================= GENERACIÓN DE PDF (R01, R02, R03) ================= */
+    async function buildResolvedPdfSnapshot(insp) {
+      const clone = structuredClone(insp);
+      for (const item of Object.values(clone.items || {})) {
+        for (const ev of (item.evidencias || [])) {
+          if (ev.dataUrl || (!ev.blobKey && !ev.driveFileId)) continue;
+          let blob = ev.blobKey ? await idbGetBlob(ev.blobKey) : null;
+          if (!blob && ev.driveFileId && window.parent?.UvieDrive?.downloadImageBlob) {
+            try {
+              blob = await window.parent.UvieDrive.downloadImageBlob(ev.driveFileId);
+              if (blob && ev.blobKey) await idbPutBlob(ev.blobKey, blob);
+            } catch (e) { /* skip broken image */ }
+          }
+          if (blob) {
+            ev.dataUrl = await blobToDataUrl(blob);
+          }
+        }
+      }
+      return clone;
+    }
+
+    async function abrirPreviewPDF(tipo) {
       leerCamposGeneralesAlEstado();
       const insp = state.activeInsp;
-      if (tipo === "R02" && insp.resultado !== "Aprobado") return toast("R02 (Certificado) solo aplica cuando el resultado es Aprobado.");
-      if (tipo === "R03" && insp.resultado !== "Condicionado" && insp.resultado !== "No Aprobado") return toast("R03 (Boleta) solo aplica cuando el resultado es Condicionado o No Aprobado.");
+      if (tipo === "R02" && insp.resultado !== "Aprobado") {
+        return toast("R02 (Certificado) solo aplica cuando el resultado es Aprobado.");
+      }
+      if (tipo === "R03" && insp.resultado !== "Condicionado" && insp.resultado !== "No Aprobado") {
+        return toast("R03 (Boleta) solo aplica cuando el resultado es Condicionado o No Aprobado.");
+      }
 
-      document.getElementById("print-area").innerHTML = UviePdf.render(tipo, insp, state.template);
+      toast("Preparando vista previa PDF...");
+      const resolvedInsp = tipo === "R01" ? await buildResolvedPdfSnapshot(insp) : insp;
+
+      const area = document.getElementById("print-area");
+      if (tipo === "R01") area.innerHTML = renderHTML_R01(resolvedInsp);
+      if (tipo === "R02") area.innerHTML = renderHTML_R02(resolvedInsp);
+      if (tipo === "R03") area.innerHTML = renderHTML_R03(resolvedInsp);
+
       document.getElementById("preview-title").textContent = `Vista Previa ${tipo} - ${insp.general.consecutivo || ""}`;
       document.getElementById("preview-modal").classList.remove("hidden");
     }
 
-    function cerrarPreview() { document.getElementById("preview-modal").classList.add("hidden"); }
+    function cerrarPreview() {
+      document.getElementById("preview-modal").classList.add("hidden");
+    }
+
+    function pdfHeaderHTML(titulo, codigo, version) {
+      const snap = state.activeInsp.plantillaSnapshot || {};
+      const logoEmp = snap.logoDataUrl || state.template.logoDataUrl || "";
+      const logoEca = snap.logoEcaDataUrl || state.template.logoEcaDataUrl || "";
+      const ecaCell = logoEca ? `<td class="pdf-logo-cell"><img src="${logoEca}" alt="Logo ECA"></td>` : "";
+
+      return `<table class="pdf-header">
+        <tr>
+          <td class="pdf-logo-cell">${logoEmp ? `<img src="${logoEmp}" alt="Logo Empresa">` : `<span style="color:#9ca3af;">LOGO</span>`}</td>
+          <td class="pdf-title-cell">${esc(titulo)}<br>Decreto Ejecutivo N° 36979 MEIC - RTCR 458:2011</td>
+          ${ecaCell}
+          <td class="pdf-meta-cell"><strong>Versión:</strong> ${esc(version)}<br><strong>Código:</strong> ${esc(codigo)}</td>
+        </tr>
+      </table>`;
+    }
+
+    function renderHTML_R01(insp) {
+      const g = insp.general;
+      const tpl = insp.plantillaSnapshot?.secciones?.length ? insp.plantillaSnapshot : state.template;
+      const v = insp.versionesUsadas.R01 || tpl.versiones.R01;
+
+      let html = pdfHeaderHTML("Informe de la condición de la instalación eléctrica", "DI-PP-15-R01", v);
+      html += `<div class="pdf-sec-title">1. Datos Generales</div>
+      <table class="pdf-table">
+        <tr><td><strong>Consecutivo:</strong></td><td colspan="3">${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Fecha verificación:</strong></td><td>${esc(fmtDateCR(g.fechaVerificacion))}</td><td><strong>Fecha emisión:</strong></td><td>${esc(fmtDateCR(g.fechaEmision))}</td></tr>
+        <tr><td><strong>Nombre del verificador:</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+        <tr><td><strong>Nombre establecimiento:</strong></td><td colspan="3">${esc(g.nombreEstablecimiento)}</td></tr>
+        <tr><td><strong>Razón Social:</strong></td><td>${esc(g.razonSocial)}</td><td><strong>Cédula jurídica:</strong></td><td>${esc(g.cedulaJuridica)}</td></tr>
+        <tr><td><strong>Representante legal:</strong></td><td>${esc(g.representanteLegal)}</td><td><strong>Cédula identidad:</strong></td><td>${esc(g.cedulaIdentidad)}</td></tr>
+        <tr><td><strong>Teléfono:</strong></td><td>${esc(g.telefono)}</td><td><strong>Correo electrónico:</strong></td><td>${esc(g.correo)}</td></tr>
+        <tr><td><strong>N° de catastro:</strong></td><td>${esc(g.catastro)}</td><td><strong>Tipo de actividad:</strong></td><td>${esc(g.tipoActividad)}</td></tr>
+        <tr><td><strong>Tipo de Uso:</strong></td><td>${esc(g.tipoUso)}</td><td><strong>Tamaño Empresa (Ley 8262):</strong></td><td>${esc(g.tamanoEmpresa)}</td></tr>
+        <tr><td><strong>Coordenadas Geográficas:</strong></td><td colspan="3">Norte: ${esc(g.coordNorte)} &nbsp;&nbsp;|&nbsp;&nbsp; Este: ${esc(g.coordEste)}</td></tr>
+        <tr><td><strong>Provincia / Cantón / Distrito:</strong></td><td colspan="3">${esc(g.provincia)} / ${esc(g.canton)} / ${esc(g.distrito)}</td></tr>
+        <tr><td><strong>Dirección exacta:</strong></td><td colspan="3">${esc(g.direccionExacta)}</td></tr>
+        <tr><td><strong>Año construcción/remodelación:</strong></td><td>${esc(g.anioConstruccion)}</td><td><strong>Capacidad instalada (kVA):</strong></td><td>${esc(g.capacidadKVA)}</td></tr>
+        <tr><td><strong>Tensión de servicio (kV):</strong></td><td>${esc(g.tensionServicio)}</td><td><strong>Tensión utilizada (V):</strong></td><td>${esc(g.tensionUtilizada)}</td></tr>
+      </table>
+      <table class="pdf-table">
+        <tr><th colspan="4">Detalle del permiso de funcionamiento del Ministerio de Salud</th></tr>
+        <tr><td><strong>N° Permiso:</strong></td><td>${esc(g.numPermisoMS)}</td><td><strong>Código CIIU (M.S.):</strong></td><td>${esc(g.ciiu)}</td></tr>
+        <tr><td><strong>Clasificación de riesgo:</strong></td><td>${esc(g.riesgoMS)}</td><td><strong>Reunión >=100 / Áreas Pelig.:</strong></td><td>100+: ${esc(g.sitio100)} | Pelig.: ${esc(g.areasPeligrosas)}</td></tr>
+        <tr><th colspan="4">Detalle de Profesionales registrados en la obra eléctrica</th></tr>
+        <tr><td><strong>Última verificación (${esc(g.fechaUltVer)}):</strong></td><td>${esc(g.profUltVer)}</td><td><strong>Carné:</strong></td><td>${esc(g.carneUltVer)}</td></tr>
+        <tr><td><strong>Profesional de diseño:</strong></td><td>${esc(g.profDiseno)}</td><td><strong>Carné:</strong></td><td>${esc(g.carneDiseno)}</td></tr>
+        <tr><td><strong>Profesional de construcción:</strong></td><td>${esc(g.profConstruccion)}</td><td><strong>Carné:</strong></td><td>${esc(g.carneConstruccion)}</td></tr>
+        <tr><td><strong>Comentarios:</strong></td><td colspan="3">${esc(g.comentariosProf)}</td></tr>
+        <tr><th colspan="4">EPP, Equipos de medición y Procedimiento</th></tr>
+        <tr><td><strong>EPP:</strong></td><td>${esc(g.epp)}</td><td><strong>Otras medidas:</strong></td><td>${esc(g.otrasMedidas)}</td></tr>
+        <tr><td><strong>Equipos:</strong></td><td colspan="3">${esc(g.equiposMedicion)}</td></tr>
+        <tr><td><strong>Herramientas:</strong></td><td colspan="3">${esc(g.herramientas)}</td></tr>
+        <tr><td><strong>Req. reglamentación empresa:</strong></td><td>${esc(g.reqEmpresa)}</td><td><strong>Persona que acompañó:</strong></td><td>${esc(g.acompanante)}</td></tr>
+        <tr><td><strong>Desviaciones o hallazgos:</strong></td><td colspan="3">${esc(g.desviaciones)}</td></tr>
+        <tr><td><strong>Métodos y Procedimientos:</strong></td><td colspan="3">${esc(g.procedimiento)}</td></tr>
+      </table>`;
+
+      tpl.secciones.forEach(sec => {
+        html += `<div class="pdf-sec-title">${esc(sec.titulo)}</div>
+        <table class="pdf-table">
+          <thead><tr><th style="width:36px;">Ítem</th><th style="width:105px;">Artículo de decreto</th><th>Aspectos a evaluar</th><th style="width:42px;text-align:center;">Cumple</th><th style="width:48px;text-align:center;">NO Cumple</th><th style="width:36px;text-align:center;">N/A</th></tr></thead>
+          <tbody>`;
+        sec.items.forEach(it => {
+          const st = insp.items[it.codigo] || { estado: "", evidencias: [] };
+          const rowCls = it.amarillo ? (st.estado === "NO Cumple" ? "pdf-row-yellow-red" : "pdf-row-yellow") : "";
+          html += `<tr class="${rowCls}">
+            <td><strong>${esc(it.codigo)}</strong></td>
+            <td>${esc(it.ref)}</td>
+            <td>${esc(it.desc)}</td>
+            <td style="text-align:center;"><strong>${st.estado==='Cumple'?'X':''}</strong></td>
+            <td style="text-align:center;"><strong>${st.estado==='NO Cumple'?'X':''}</strong></td>
+            <td style="text-align:center;"><strong>${st.estado==='N/A'?'X':''}</strong></td>
+          </tr>`;
+          if (st.evidencias && st.evidencias.length) {
+            html += `<tr class="pdf-ev-row"><td colspan="6">
+              <strong>Evidencia Ítem ${esc(it.codigo)}:</strong>
+              <div class="pdf-ev-grid" style="margin-top:4px;">
+                ${st.evidencias.map((ev, i) => `<div class="pdf-ev-item">
+                  ${ev.dataUrl ? `<img src="${ev.dataUrl}">` : ""}
+                  <div><strong>Evidencia ${i+1}:</strong> ${esc(ev.texto || "Sin descripción")}</div>
+                </div>`).join("")}
+              </div>
+            </td></tr>`;
+          }
+        });
+        html += `<tr><td colspan="6"><strong>Observaciones:</strong> ${esc(insp.seccionesObs[sec.id] || "")}</td></tr>
+        </tbody></table>`;
+      });
+
+      html += `<div class="avoid-break" style="margin-top:8px;">
+        <table class="pdf-table">
+          <tr>
+            <th style="width:130px;">RESULTADO</th>
+            <td style="text-align:center;">Aprobado: <strong>[${insp.resultado==='Aprobado'?'X':' '}]</strong></td>
+            <td style="text-align:center;">Condicionado: <strong>[${insp.resultado==='Condicionado'?'X':' '}]</strong></td>
+            <td style="text-align:center;">No Aprobado: <strong>[${insp.resultado==='No Aprobado'?'X':' '}]</strong></td>
+          </tr>
+          <tr><td><strong>Nombre del Verificador</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+          <tr><td><strong>Carné del profesional</strong></td><td>${esc(insp.inspector.carne)}</td><td><strong>Número de CAPDEE</strong></td><td>${esc(insp.inspector.capdee)}</td></tr>
+          <tr><td><strong>Firma</strong></td><td colspan="3"><div class="pdf-sign-box"></div></td></tr>
+        </table>
+        <p style="font-size:8.5px;margin:4px 0;"><strong>Nota:</strong> 1- Los items marcados de color amarillo son numerales del RTCR 458:2011 los cuales al marcar en la verificación "NO Cumple" automáticamente condiciona la inspección como "NO APROBADA". Si marca con una x la casilla de "No Cumple" automáticamente se cambia a color rojo. 2- En caso de que la verificación de las instalaciones eléctricas de como resultado "NO Aprobado", significa que no podrá renovar su Permiso Sanitario de Funcionamiento, hasta tanto no corrija dichos incumplimientos.</p>
+      </div>
+      <div class="pdf-glossary">
+        <strong>Glosario</strong>
+        <p><strong>1. Planos de eléctricos actualizados:</strong> Son los planos actualizados usados para el diseño y construcción de la instalación eléctrica del inmueble. Considera plantas de distribución de tomacorrientes, salidas especiales, áreas clasificadas, telecomunicaciones, iluminación normal, iluminación de emergencia, alarma de incendio, sistema de control, puesta a tierra, protección contra descargas atmosféricas, entre otros.</p>
+        <p><strong>2. Diagramas unifilares:</strong> Es una representación de los componentes y sus interacciones de un determinado sistema, donde se muestran características relevantes y la identificación en forma única de sus componentes.</p>
+        <p><strong>3. Verificación:</strong> Entiéndase verificación como la constatación ocular o comprobación mediante muestreo, medición, prueba de laboratorio o análisis de documentos, que se lleva a cabo para evaluar la conformidad de la instalación eléctrica con el Código Eléctrico de Costa Rica para la seguridad de la vida y la propiedad.</p>
+        <p><strong>4. Memoria de cálculo:</strong> Documento que muestra los criterios básicos de dimensionamiento de equipos, tableros, conductores, canalizaciones, cuarto de eléctricos, longitud de circuitos, etc., siguiendo las disposiciones del Código Eléctrico.</p>
+        <p><strong>5. Instalación eléctrica de “Peligro inminente” o de “Alto riesgo”:</strong> Con base al Anexo B del Decreto Ejecutivo 36979-MEIC y sus reformas, cuando carezca de las medidas de protección frente a condiciones tales como ausencia de electricidad en instalación de atención médica, arco eléctrico, contacto directo e indirecto, cortocircuitos, tensión de paso y contacto, rayo o sobrecarga, entre otros.</p>
+        <p><strong>6. Norma vigente:</strong> Basada en la norma NFPA 70 NEC vigente al momento de la construcción de la obra eléctrica según el Artículo 1 del Decreto Ejecutivo 36979-MEIC.</p>
+        <p><strong>7. Resultado aprobado:</strong> El profesional valida con seguridad razonable que la instalación eléctrica, materiales y equipos no presentan un riesgo para las personas ni para la propiedad.</p>
+        <p><strong>8. Resultado condicionado:</strong> Las instalaciones eléctricas, materiales y equipos presentan algún riesgo subsanable en un plazo de implementación de acuerdo con el artículo 5.2.8 del Decreto Ejecutivo 36979-MEIC.</p>
+        <p><strong>9. Resultado no aprobado:</strong> Incumple alguno de los numerales señalados en el artículo 5.2.3, 5.2.5.2 o 5.2.6.2 del Anexo C o presentan un “Peligro inminente” o “Alto riesgo” conforme al Anexo B del Decreto mencionado.</p>
+      </div>`;
+      return html;
+    }
+
+    function renderHTML_R02(insp) {
+      const g = insp.general;
+      const v = insp.versionesUsadas.R02 || "02";
+      const ff = (g.fechaFinalizacion || "").split("-");
+      const dia = ff[2] || "", mes = ff[1] || "", anio = ff[0] || "";
+
+      return pdfHeaderHTML("Certificado de conformidad de la verificación de la instalación eléctrica", "DI-PP-15-R02", v) + `
+      <div class="pdf-sec-title">Datos del establecimiento</div>
+      <table class="pdf-table">
+        <tr><td><strong>Consecutivo:</strong></td><td colspan="3">${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Fecha de verificación:</strong></td><td>${esc(fmtDateCR(g.fechaVerificacion))}</td><td><strong>Fecha de emisión:</strong></td><td>${esc(fmtDateCR(g.fechaEmision))}</td></tr>
+        <tr><td><strong>Nombre establecimiento:</strong></td><td colspan="3">${esc(g.nombreEstablecimiento)}</td></tr>
+        <tr><td><strong>Razón Social:</strong></td><td>${esc(g.razonSocial)}</td><td><strong>Cédula jurídica:</strong></td><td>${esc(g.cedulaJuridica)}</td></tr>
+        <tr><td><strong>Código CIIU:</strong></td><td>${esc(g.ciiu)}</td><td><strong>Tamaño empresa (ley 8262):</strong></td><td>Grande [${g.tamanoEmpresa==='Grande'?'X':' '}] &nbsp; Mediana [${g.tamanoEmpresa==='Mediana'?'X':' '}] &nbsp; Pequeña [${g.tamanoEmpresa==='Pequeña'?'X':' '}]</td></tr>
+      </table>
+      <div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
+      <table class="pdf-table">
+        <tr>
+          <td style="width:95px;text-align:center;vertical-align:middle;font-weight:700;background:#dcfce7;">[X] Aprobado</td>
+          <td>Esta Unidad de Verificación (UVIE) a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que la instalación eléctrica, materiales y equipos no presentan un riesgo para las personas ni para la propiedad conforme a lo establecido en el decreto mencionado. Por lo tanto, da como APROBADO el informe de verificación de la instalación eléctrica. Este Organismo de Inspección debidamente acreditado emite este certificado de conformidad en cumplimiento a lo estipulado en el artículo 5.2.4.2 del Decreto Ejecutivo No. 36979-MEIC con sus reformas y la norma INTE/ISO 17020.</td>
+        </tr>
+      </table>
+      <table class="pdf-table">
+        <tr><th colspan="2">Datos de la instalación</th><th colspan="2">Datos del permiso sanitario de funcionamiento</th></tr>
+        <tr><td><strong>Empresa distribuidora:</strong></td><td>${esc(g.empresaDistribuidora)}</td><td><strong>Número de permiso sanitario:</strong></td><td>${esc(g.numPermisoMS)}</td></tr>
+        <tr><td><strong>NISE/Contrato:</strong></td><td>${esc(g.nise)}</td><td><strong>Sitio de reunión para 100 o más personas:</strong></td><td>Sí: [${g.sitio100==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.sitio100==='No'?'X':' '}]</td></tr>
+        <tr><td><strong>Número medidor:</strong></td><td>${esc(g.numMedidor)}</td><td><strong>Contiene áreas peligrosas:</strong></td><td>Sí: [${g.areasPeligrosas==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.areasPeligrosas==='No'?'X':' '}]</td></tr>
+        <tr><td colspan="4"><strong>Capacidad instalada (kVA):</strong> ${esc(g.capacidadKVA)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión de servicio (kV):</strong> ${esc(g.tensionServicio)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión utilizada (V):</strong> ${esc(g.tensionUtilizada)}</td></tr>
+        <tr><td><strong>Fecha de finalización de la verificación:</strong></td><td colspan="3">Día: ${esc(dia)} &nbsp;&nbsp; Mes: ${esc(mes)} &nbsp;&nbsp; Año: ${esc(anio)}</td></tr>
+        <tr><td><strong>Nombre de la unidad de verificación eléctrica:</strong></td><td colspan="3">Organismo de inspección de la Cámara de Empresarios del Combustible</td></tr>
+        <tr><td><strong>Identificación del Organismo de inspección:</strong></td><td>OI-059</td><td><strong>Consecutivo del proyecto (UVIE):</strong></td><td>${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Nombre del profesional responsable:</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+        <tr><td><strong>Número de carné:</strong></td><td>${esc(insp.inspector.carne)}</td><td><strong>Número CAPDEE:</strong></td><td>${esc(insp.inspector.capdee)}</td></tr>
+        <tr><td><strong>Firma del profesional responsable (después del sello CFIA):</strong></td><td colspan="3"><div class="pdf-sign-box"></div></td></tr>
+      </table>`;
+    }
+
+    function renderHTML_R03(insp) {
+      const g = insp.general;
+      const v = insp.versionesUsadas.R03 || "02";
+      const isCond = insp.resultado === "Condicionado";
+      const isNoAp = insp.resultado === "No Aprobado";
+
+      return pdfHeaderHTML("Informe de la verificación de la instalación eléctrica", "DI-PP-15-R03", v) + `
+      <div class="pdf-sec-title">Datos del establecimiento</div>
+      <table class="pdf-table">
+        <tr><td><strong>Consecutivo:</strong></td><td colspan="3">${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Fecha de verificación:</strong></td><td>${esc(fmtDateCR(g.fechaVerificacion))}</td><td><strong>Fecha de emisión:</strong></td><td>${esc(fmtDateCR(g.fechaEmision))}</td></tr>
+        <tr><td><strong>Nombre establecimiento:</strong></td><td colspan="3">${esc(g.nombreEstablecimiento)}</td></tr>
+        <tr><td><strong>Razón Social:</strong></td><td>${esc(g.razonSocial)}</td><td><strong>Cédula jurídica:</strong></td><td>${esc(g.cedulaJuridica)}</td></tr>
+        <tr><td><strong>Código CIIU:</strong></td><td>${esc(g.ciiu)}</td><td><strong>Tamaño empresa (ley 8262):</strong></td><td>Grande [${g.tamanoEmpresa==='Grande'?'X':' '}] &nbsp; Mediana [${g.tamanoEmpresa==='Mediana'?'X':' '}] &nbsp; Pequeña [${g.tamanoEmpresa==='Pequeña'?'X':' '}]</td></tr>
+      </table>
+      <div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
+      <table class="pdf-table">
+        <tr>
+          <td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isCond?'background:#fef9c3;':''}">[${isCond?'X':' '}] Condicionada</td>
+          <td>Esta UVIE a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que las instalaciones eléctricas, materiales y equipos presentan algún riesgo subsanable para las personas o para la propiedad conforme con lo establecido en el decreto mencionado. Por lo tanto, da como CONDICIONADO el informe de verificación de la instalación eléctrica en el cual el propietario se compromete a realizar modificaciones correspondientes en un plazo de implementación de acuerdo con el artículo 5.2.8 del Decreto Ejecutivo 36979-MEIC.</td>
+        </tr>
+        <tr>
+          <td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isNoAp?'background:#fee2e2;':''}">[${isNoAp?'X':' '}] No aprobada</td>
+          <td>El profesional a cargo de la verificación de las instalaciones eléctricas determina que las instalaciones eléctricas, materiales y equipos incumplen alguno de los numerales señalados en el artículo 5.2.3, 5.2.5.2 o 5.2.6.2 según corresponda del Anexo C o presentan un “Peligro inminente” o “Alto riesgo” para la vida y la seguridad de las personas conforme a lo establecido en el Anexo B del Decreto mencionado. Por lo tanto, da como NO APROBADO el informe de verificación de la instalación eléctrica.</td>
+        </tr>
+      </table>
+      <table class="pdf-table">
+        <tr><th colspan="2">Datos de la instalación</th><th colspan="2">Datos del permiso sanitario de funcionamiento</th></tr>
+        <tr><td><strong>Empresa distribuidora:</strong></td><td>${esc(g.empresaDistribuidora)}</td><td><strong>Número de permiso sanitario:</strong></td><td>${esc(g.numPermisoMS)}</td></tr>
+        <tr><td><strong>NISE/Contrato:</strong></td><td>${esc(g.nise)}</td><td><strong>Sitio de reunión para 100 o más personas:</strong></td><td>Sí: [${g.sitio100==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.sitio100==='No'?'X':' '}]</td></tr>
+        <tr><td><strong>Número medidor:</strong></td><td>${esc(g.numMedidor)}</td><td><strong>Contiene áreas peligrosas:</strong></td><td>Sí: [${g.areasPeligrosas==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.areasPeligrosas==='No'?'X':' '}]</td></tr>
+        <tr><td colspan="4"><strong>Capacidad instalada (kVA):</strong> ${esc(g.capacidadKVA)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión de servicio (kV):</strong> ${esc(g.tensionServicio)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión utilizada (V):</strong> ${esc(g.tensionUtilizada)}</td></tr>
+        <tr><td><strong>Nombre de la unidad de verificación eléctrica:</strong></td><td colspan="3">Organismo de inspección de la Cámara de Empresarios del Combustible</td></tr>
+        <tr><td><strong>Identificación del Organismo de inspección:</strong></td><td>OI-059</td><td><strong>Consecutivo del proyecto (UVIE):</strong></td><td>${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Nombre del profesional responsable:</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+        <tr><td><strong>Número de carné:</strong></td><td>${esc(insp.inspector.carne)}</td><td><strong>Número CAPDEE:</strong></td><td>${esc(insp.inspector.capdee)}</td></tr>
+        <tr><td><strong>Firma del profesional responsable (después del sello CFIA):</strong></td><td colspan="3"><div class="pdf-sign-box"></div></td></tr>
+      </table>`;
+    }
 
     (async function startInspeccion() {
       buildGeneralFormHTML();
@@ -528,10 +981,10 @@
         let insp = await idbGet(pendingId);
         const bridge = window.parent?.UvieDrive;
 
-        if (!insp && pendingDriveId && bridge?.readDossierById) {
+        if (!insp && pendingDriveId && bridge?.readDossierFromFolder) {
           try {
             toast("Descargando expediente desde Google Drive...");
-            const data = await bridge.readDossierById(pendingDriveId);
+            const data = await bridge.readDossierFromFolder(pendingDriveId);
             if (data?.id) {
               data.id = String(data.id);
               data.pendienteSync = false;
