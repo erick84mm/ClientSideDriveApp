@@ -1,157 +1,93 @@
-const GIS_URL = 'https://' + ['accounts', 'google', 'com'].join('.') + '/gsi/client';
-
-let tokenClient = null;
-let accessToken = null;
-let silentRefreshTimer = null;
-
-function saveSessionToken(token, expiresInSeconds) {
-  accessToken = token;
-  const ttl = (expiresInSeconds ? Number(expiresInSeconds) : 3600) - 120;
-  const expiresAt = Date.now() + ttl * 1000;
-  localStorage.setItem('ontrack_token', token);
-  localStorage.setItem('ontrack_token_exp', String(expiresAt));
-  scheduleSilentRefresh(ttl * 1000);
-}
-
-function loadSavedSessionToken() {
-  const savedToken = localStorage.getItem('ontrack_token');
-  const savedExp = Number(localStorage.getItem('ontrack_token_exp') || '0');
-  if (savedToken && savedExp > Date.now()) {
-    accessToken = savedToken;
-    scheduleSilentRefresh(savedExp - Date.now());
-    return true;
-  }
-  localStorage.removeItem('ontrack_token');
-  localStorage.removeItem('ontrack_token_exp');
-  return false;
-}
-
-function scheduleSilentRefresh(delayMs) {
-  if (silentRefreshTimer) clearTimeout(silentRefreshTimer);
-  if (delayMs <= 0) return;
-
-  silentRefreshTimer = setTimeout(function () {
-    if (tokenClient) {
-      tokenClient.requestAccessToken({ prompt: '' });
-    }
-  }, delayMs);
-}
-
-function setConnectionStatus(isConnected) {
-  document.querySelectorAll('.status-dot').forEach(function (dot) {
-    dot.classList.toggle('connected', isConnected);
-    dot.classList.toggle('disconnected', !isConnected);
-  });
-
-  const label = document.getElementById('auth-label');
-  if (label) {
-    label.textContent = isConnected ? 'Connected' : 'Sign in with Google';
-  }
-
-  const titleText = isConnected
-    ? 'Connected to Google Drive (Click to reconnect)'
-    : 'Disconnected — Click to sign in with Google';
-
+window.onload = async function () {
   const authBtn = document.getElementById('auth-btn');
   const compactAuthBtn = document.getElementById('compact-auth-btn');
-  if (authBtn) authBtn.title = titleText;
-  if (compactAuthBtn) compactAuthBtn.title = titleText;
-}
+  const authLabel = document.getElementById('auth-label');
+  const statusEl = document.getElementById('status');
 
-function triggerLogin() {
-  if (!tokenClient) {
-    const statusEl = document.getElementById('status');
-    if (statusEl) {
-      statusEl.textContent = 'Google sign-in script is still loading, please try again in a second.';
-    }
-    return;
+  const stored = await AuthDB.get();
+  if (stored && stored.accessToken) {
+    accessToken = stored.accessToken;
+    tokenExpiry = stored.tokenExpiry || 0;
   }
-  tokenClient.requestAccessToken({ prompt: 'consent' });
-}
 
-// Load Google Identity Services
-const gisScript = document.createElement('script');
-gisScript.src = GIS_URL;
-gisScript.async = true;
-gisScript.defer = true;
-gisScript.onload = function () {
-  tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: SCOPES,
-    callback: async function (tokenResponse) {
-      if (tokenResponse && tokenResponse.access_token) {
-        const wasConnected = Boolean(accessToken);
-        saveSessionToken(tokenResponse.access_token, tokenResponse.expires_in);
-        setConnectionStatus(true);
-        if (!wasConnected || !DriveManager.rootFolderId) {
-          await DriveManager.initWorkspace();
+  function updateAuthUI(connected) {
+    document.querySelectorAll('.status-dot').forEach(function (dot) {
+      dot.classList.toggle('connected', connected);
+      dot.classList.toggle('disconnected', !connected);
+    });
+    if (authLabel) {
+      authLabel.textContent = connected
+        ? (window.VerifyLang ? window.VerifyLang.t('connected_btn') : 'Conectado')
+        : (window.VerifyLang ? window.VerifyLang.t('login_btn') : 'Iniciar sesión con Google');
+    }
+  }
+
+  const gsiScript = document.createElement('script');
+  gsiScript.src = 'https://google.com';
+  gsiScript.async = true;
+  gsiScript.defer = true;
+  gsiScript.onload = async function () {
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPES,
+      callback: async function (resp) {
+        if (resp.error !== undefined) {
+          if (statusEl) statusEl.textContent = 'Error de acceso: ' + resp.error;
+          return;
         }
+        accessToken = resp.access_token;
+        tokenExpiry = Date.now() + ((resp.expires_in || 3599) * 1000) - 60000;
+        await AuthDB.set(accessToken, tokenExpiry);
+        updateAuthUI(true);
+        if (pendingRefreshResolve) {
+          pendingRefreshResolve(accessToken);
+          pendingRefreshResolve = null;
+        } else {
+          DriveManager.initWorkspace();
+        }
+      }
+    });
+
+    if (accessToken) {
+      updateAuthUI(true);
+      if (isTokenValid()) {
+        DriveManager.initWorkspace();
       } else {
-        setConnectionStatus(false);
+        if (statusEl) statusEl.textContent = 'Restaurando sesión de Google Drive...';
+        try {
+          await refreshAccessTokenSilently();
+          DriveManager.initWorkspace();
+        } catch (err) {
+          accessToken = null;
+          tokenExpiry = 0;
+          await AuthDB.clear();
+          updateAuthUI(false);
+          if (statusEl) statusEl.textContent = 'La sesión expiró. Inicia sesión con Google para continuar.';
+        }
       }
     }
-  });
-};
-gisScript.onerror = function () {
-  setConnectionStatus(false);
-  const statusEl = document.getElementById('status');
-  if (statusEl) {
-    statusEl.textContent = 'Error: Failed to load Google Identity Services script.';
-  }
-};
-document.head.appendChild(gisScript);
+  };
+  document.head.appendChild(gsiScript);
 
-// Restore active session immediately on page refresh if token is still valid
-window.addEventListener('DOMContentLoaded', async function () {
-  if (window.innerWidth <= 768 && sidebarEl) {
-    sidebarEl.classList.add('collapsed');
-    document.body.classList.add('sidebar-is-collapsed');
-  }
-
-  if (loadSavedSessionToken()) {
-    setConnectionStatus(true);
-    await DriveManager.initWorkspace();
-  }
-});
-
-// Wire up login buttons
-const authBtn = document.getElementById('auth-btn');
-if (authBtn) authBtn.onclick = triggerLogin;
-
-const compactAuthBtn = document.getElementById('compact-auth-btn');
-if (compactAuthBtn) compactAuthBtn.onclick = triggerLogin;
-
-// Breadcrumb 'ontrack' click returns to main landing / folder card view
-const breadcrumbRoot = document.getElementById('breadcrumb-root');
-if (breadcrumbRoot) {
-  breadcrumbRoot.onclick = function () {
-    document.body.classList.remove('workspace-active');
-    TemplateManager.activeFolderId = null;
-    TemplateManager.activeFileId = null;
-
-    const snapContainer = document.getElementById('landing-experience');
-    if (snapContainer) {
-      snapContainer.scrollTo({ top: 0, behavior: 'instant' });
+  async function handleAuthClick() {
+    if (accessToken) {
+      google.accounts.oauth2.revoke(accessToken, function () {});
+      accessToken = null;
+      tokenExpiry = 0;
+      await AuthDB.clear();
+      updateAuthUI(false);
+      document.body.classList.remove('has-folders', 'workspace-active');
+      if (statusEl) {
+        statusEl.innerHTML = window.VerifyLang
+          ? window.VerifyLang.t('login_status_default')
+          : 'Conecta tu cuenta autorizada de Google para abrir tu espacio <strong>ontrack</strong>.';
+      }
+    } else if (tokenClient) {
+      tokenClient.requestAccessToken({ prompt: '' });
     }
-  };
-}
+  }
 
-// Sidebar open / hide controls
-const sidebarEl = document.getElementById('sidebar');
-const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
-const sidebarOpenBtn = document.getElementById('sidebar-open-btn');
-
-if (sidebarCloseBtn && sidebarEl) {
-  sidebarCloseBtn.onclick = function () {
-    sidebarEl.classList.add('collapsed');
-    document.body.classList.add('sidebar-is-collapsed');
-  };
-}
-
-if (sidebarOpenBtn && sidebarEl) {
-  sidebarOpenBtn.onclick = function () {
-    sidebarEl.classList.remove('collapsed');
-    document.body.classList.remove('sidebar-is-collapsed');
-  };
-}
+  if (authBtn) authBtn.onclick = handleAuthClick;
+  if (compactAuthBtn) compactAuthBtn.onclick = handleAuthClick;
+};
 

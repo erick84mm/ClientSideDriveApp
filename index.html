@@ -48,7 +48,7 @@
           <p id="auth-card-subtitle" data-i18n="login_subtitle">Inicia sesión con tu cuenta autorizada de Google para gestionar expedientes R01, R02 y R03 directamente en Drive.</p>
         </div>
 
-        <!-- Primary Google OAuth Action (Wired to existing #auth-btn) -->
+        <!-- Primary Google OAuth Action -->
         <button id="auth-btn" class="auth-btn google-oauth-btn" type="button" title="Sign in with Google">
           <span class="status-dot disconnected" aria-hidden="true"></span>
           <svg class="google-g-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -61,9 +61,6 @@
         </button>
 
         <div id="status" class="auth-status-note" data-i18n-html="login_status_default">Conecta tu cuenta autorizada de Google para abrir tu espacio <strong>ontrack</strong>.</div>
-
-        <!-- Existing Dashboard Folder Grid (Expands when returning via breadcrumb root) -->
-        <div id="folder-grid" class="grid"></div>
       </div>
 
       <a href="#section-banner" class="scroll-cue" aria-label="Scroll down to explore VerifyCR">
@@ -175,183 +172,44 @@
   </div>
 
   <!-- =========================================================
-       MAXIMIZED WORKSPACE SHELL
+       STREAMLINED 5-TAB UVIE OI-059 WORKSPACE SHELL
        ========================================================= -->
   <div id="workspace-shell">
-    <!-- Collapsible Left Sidebar -->
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-top">
-        <div class="sidebar-logo">
+    <div class="workspace-main" style="width:100%;">
+      <!-- Top Brand & Connection Header -->
+      <header class="uvie-shell-header">
+        <div class="uvie-shell-brand">
           <span class="logo-badge">OI</span>
-          <span class="logo-text">verifycr · OI-059</span>
+          <span>verifycr · UVIE OI-059</span>
         </div>
-        <div class="sidebar-top-actions">
-          <button id="new-folder-btn" class="icon-btn" title="Crear nueva carpeta en ontrack" aria-label="New folder">+📁</button>
-          <button id="sidebar-close-btn" class="icon-btn" title="Ocultar barra lateral" aria-label="Hide sidebar">«</button>
-        </div>
-      </div>
-      <div id="sidebar-tree" class="sidebar-tree"></div>
-    </aside>
-
-    <!-- Mobile Tap-Outside Backdrop for Slide-Over Sidebar -->
-    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
-
-    <!-- Main Full-Height Content Area -->
-    <div class="workspace-main">
-      <!-- Single Compact Breadcrumb Top Bar -->
-      <nav id="breadcrumb-bar" class="breadcrumb-bar" aria-label="Workspace navigation">
-        <div class="breadcrumb-left">
-          <button id="sidebar-open-btn" class="icon-btn" title="Mostrar barra lateral" aria-label="Show sidebar">☰</button>
-
-          <div class="breadcrumb-nav">
-            <div class="breadcrumb-dropdown">
-              <button id="breadcrumb-root" class="crumb-root" type="button" title="Volver a carpetas">ontrack</button>
-              <div id="breadcrumb-menu" class="dropdown-menu"></div>
-            </div>
-            <span class="crumb-sep">/</span>
-            <span id="breadcrumb-current" class="crumb-current">Expedientes</span>
-          </div>
-        </div>
-
-        <div class="breadcrumb-right">
-          <div id="file-tabs" class="file-tabs"></div>
-
-          <!-- New File, Edit, Delete, History, Save & Cancel Controls -->
-          <div id="editor-actions" class="editor-actions">
-            <span id="save-feedback" class="save-feedback"></span>
-            <button id="new-file-btn" class="action-btn" type="button" data-i18n="ws_new">+ Nuevo</button>
-            <button id="edit-btn" class="action-btn" type="button" data-i18n="ws_edit">Editar</button>
-            <button id="delete-file-btn" class="action-btn danger" type="button" data-i18n="ws_delete">Eliminar</button>
-
-            <div id="history-dropdown" class="breadcrumb-dropdown" style="display:none;">
-              <button id="history-btn" class="action-btn" type="button" data-i18n="ws_history">Historial ▾</button>
-              <div id="history-menu" class="dropdown-menu history-menu"></div>
-            </div>
-
-            <button id="save-btn" class="action-btn primary" type="button" style="display:none;" data-i18n="ws_save">Guardar</button>
-            <button id="cancel-btn" class="action-btn" type="button" style="display:none;" data-i18n="ws_cancel">Cancelar</button>
-          </div>
-
-          <!-- Compact Language Toggle Inside Workspace -->
-          <div class="lang-switcher compact" role="group" aria-label="Workspace language selector">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="lang-switcher compact" role="group" aria-label="Language selector">
             <button type="button" class="lang-btn" data-lang="es">ES</button>
             <button type="button" class="lang-btn" data-lang="en">EN</button>
           </div>
-
-          <button id="compact-auth-btn" class="compact-auth-btn" type="button" title="Estado de conexión Google Drive" aria-label="Google Drive Connection Status">
+          <button id="compact-auth-btn" class="compact-auth-btn" type="button" title="Google Drive">
             <span class="status-dot disconnected" aria-hidden="true"></span>
           </button>
         </div>
-      </nav>
+      </header>
 
-      <!-- Live Preview Iframe (View Mode) -->
-      <iframe id="viewer-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+      <!-- 5-Module Navigation Tabs -->
+      <nav id="uvie-top-tabs" class="uvie-top-tabs" aria-label="Módulos UVIE OI-059"></nav>
 
-      <!-- Full-Height In-Browser Editor + Collapsible Right Live Preview -->
-      <div id="editor-container" class="editor-container" style="display:none;">
-        <!-- Left PDF Reader Pane -->
-        <div id="pdf-reader-pane" class="pdf-reader-pane" style="display:none;">
-          <div class="pdf-reader-header">
-            <span id="pdf-reader-title">📄 Documento.pdf</span>
-            <button id="close-pdf-btn" class="action-btn" type="button" data-i18n="ws_close_pdf">Cerrar PDF</button>
-          </div>
-          <iframe id="pdf-viewer-frame"></iframe>
-        </div>
-
-        <!-- Draggable Center Resizer Bar -->
-        <div id="pdf-split-resizer" class="pdf-split-resizer" style="display:none;">
-          <button id="collapse-pdf-btn" class="resizer-arrow-btn" type="button" aria-label="Collapse PDF pane">«</button>
-          <div class="resizer-grip" aria-hidden="true">⋮</div>
-          <button id="collapse-md-btn" class="resizer-arrow-btn" type="button" aria-label="Collapse Markdown editor">»</button>
-        </div>
-
-        <!-- Markdown / HTML Editor Pane -->
-        <div id="editor-pane" class="editor-pane">
-          <div id="md-toolbar" class="md-toolbar" style="display:none;"></div>
-          <textarea id="code-editor" spellcheck="false" data-i18n-placeholder="ws_editor_ph" placeholder="Escribe HTML o Markdown aquí..."></textarea>
-        </div>
-
-        <!-- Right Side Preview Panel -->
-        <aside id="live-preview-panel" class="live-preview-panel collapsed">
-          <button id="preview-toggle-btn" class="preview-toggle-btn" type="button">
-            <span id="preview-toggle-arrow" class="preview-arrow">«</span>
-            <span class="preview-label" data-i18n="ws_preview">Vista Previa</span>
-          </button>
-
-          <div class="live-preview-body">
-            <div class="live-preview-header">
-              <span data-i18n="ws_live_preview">Vista Previa en Vivo</span>
-              <button id="preview-collapse-btn" class="icon-btn" type="button" aria-label="Collapse preview">»</button>
-            </div>
-            <iframe id="live-preview-frame" sandbox="allow-scripts allow-same-origin"></iframe>
-          </div>
-        </aside>
-      </div>
+      <!-- Active Module Viewport -->
+      <iframe id="viewer-frame" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>
     </div>
   </div>
 
-  <!-- New File Modal -->
-  <div id="new-file-modal" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <h3 data-i18n="modal_new_file_title">Crear Nueva Página</h3>
-      <p class="modal-sub"><span data-i18n="modal_creating_inside">Creando dentro de</span> <strong id="modal-folder-name">carpeta</strong></p>
-
-      <label class="modal-label" for="new-file-name" data-i18n="modal_file_name">Nombre del Archivo</label>
-      <div class="modal-input-row">
-        <input type="text" id="new-file-name" placeholder="ej., expediente-001" autocomplete="off" autocapitalize="none" spellcheck="false">
-        <select id="new-file-ext">
-          <option value=".md">.md (Markdown)</option>
-          <option value=".html">.html (Página HTML)</option>
-        </select>
-      </div>
-
-      <div class="modal-footer">
-        <button id="modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancelar</button>
-        <button id="modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_edit">Crear y Editar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- New Folder Modal -->
-  <div id="new-folder-modal" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <h3 data-i18n="modal_new_folder_title">Crear Nueva Carpeta</h3>
-      <p class="modal-sub"><span data-i18n="modal_adding_inside">Agregando subcarpeta dentro de</span> <strong>ontrack</strong></p>
-
-      <label class="modal-label" for="new-folder-name" data-i18n="modal_folder_name">Nombre de la Carpeta</label>
-      <div class="modal-input-row">
-        <input type="text" id="new-folder-name" placeholder="ej., Auditorias-2026" autocomplete="off">
-      </div>
-
-      <label class="modal-label" for="new-folder-desc" data-i18n="modal_folder_desc">Descripción Breve</label>
-      <div class="modal-input-row">
-        <input type="text" id="new-folder-desc" placeholder="ej., Expedientes de verificación técnica" autocomplete="off">
-      </div>
-
-      <div class="modal-footer">
-        <button id="folder-modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancelar</button>
-        <button id="folder-modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_folder">Crear Carpeta</button>
-      </div>
-    </div>
-  </div>
-
+  <!-- Core Scripts (Only what is needed) -->
   <script src="js/i18n.js"></script>
   <script src="js/storage-db.js"></script>
   <script src="js/drive-api.js"></script>
   <script src="js/workspace-ui.js"></script>
-  <script src="js/pdf-manager.js"></script>
-  <script src="js/template.js"></script>
-  <script src="js/editor.js"></script>
-  <script src="js/md-toolbar.js"></script>
-  <script src="js/modals.js"></script>
   <script src="js/main.js"></script>
 
-  <!-- Landing Page Interactions -->
+  <!-- Landing Page Contact Form Handler -->
   <script>
-    document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
-      document.getElementById('sidebar-close-btn')?.click();
-    });
-
     document.getElementById('contact-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const btn = document.getElementById('contact-submit-btn');

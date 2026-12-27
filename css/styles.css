@@ -1492,4 +1492,46 @@ body.is-resizing-split iframe {
     min-height: 42px;
   }
 }
+.uvie-shell-header {
+  background: #0f3d5e;
+  color: #fff;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.uvie-shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.uvie-top-tabs {
+  background: #fff;
+  border-bottom: 1px solid #cbd5e1;
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 12px;
+  gap: 4px;
+}
+.uvie-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 11px 14px;
+  font-weight: 600;
+  font-size: 13px;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.uvie-tab-btn:hover {
+  color: #0f3d5e;
+}
+.uvie-tab-btn.active {
+  color: #0f3d5e;
+  border-bottom-color: #0f3d5e;
+}
 
