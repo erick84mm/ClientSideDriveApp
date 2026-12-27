@@ -1,0 +1,88 @@
+seccion_id,seccion_titulo,codigo,referencia,descripcion,amarillo
+2,2. Documentación,2.1,RTCR 458:2011,"Se cuenta con planos actualizados de la instalación eléctrica (incluye planos unifilares, planos de alarmas, etc)",NO
+2,2. Documentación,2.2,RTCR 458:2011,"Se cuenta con documentación adicional como memoria de cálculos, especificaciones, manuales de equipos, certificaciones de equipos, bitácora de mantenimiento, etc.",NO
+3,3. Transformadores principales y Acometida,3.1,NFPA 70 450.11,"Se cuenta con placa de datos en su lugar y tiene los datos completos y visibles",NO
+3,3. Transformadores principales y Acometida,3.2,RTCR 458:2011,"El transformador, componentes y conexiones están debidamente rotulados",NO
+3,3. Transformadores principales y Acometida,3.3,RTCR 458:2011,"El estado físico del transformador es adecuado, no presenta fugas, corrosión o daño físico",NO
+3,3. Transformadores principales y Acometida,3.4,NFPA 70 450.6 450.10 450.41,"El tranformador cumple con los requisitos de instalación establecidos en la normativa técnica",NO
+3,3. Transformadores principales y Acometida,3.5,AR-NT-SUINAC,"Los componentes de la acometida son Certificados según lo establecido por NFPA",NO
+3,3. Transformadores principales y Acometida,3.6,AR-NT-SUINAC,"La acometida cumple las disposiciones de altura y distanciamiento",NO
+3,3. Transformadores principales y Acometida,3.7,AR-NT-SUINAC,"Se cuenta con un medio de desconexión apropiado, ubicado adecuadamente y protegido contra la intemperie",NO
+3,3. Transformadores principales y Acometida,3.8,AR-NT-SUINAC,"El sistema de puesta a tierra es accesible para inspección, pruebas y mantenimiento.",NO
+4,4. Sistema de puesta a Tierra,4.1,NFPA 70 250.52 AR-NT-SUINAC,"El sistema de puesta a tierra cumple con los requisitos de la instalación establecidos en la normativa técnica",NO
+4,4. Sistema de puesta a Tierra,4.2,NFPA 70 250.66 250.64,"El estado físico del sistema de puesta a tierra es el adecuado (no presenta evidencia de daño físico, corrosión o falso contacto)",NO
+4,4. Sistema de puesta a Tierra,4.3,NFPA 70 250.64 AR-NT-SUINAC,"Los registros cumplen con las dimensiones y requerimientos constructivos y buen estado de conservación",NO
+4,4. Sistema de puesta a Tierra,4.4,NFPA 70 250.53 (A)(2) excepción,"Cumple la medición de la puesta a tierra con el rango aceptable para este tipo de instalación",NO
+4,4. Sistema de puesta a Tierra,4.5,NFPA 70 250.4,"Se cumple con que la intensidad de corriente en el conductor de puesta a tierra sea cero en cada conductor",NO
+4,4. Sistema de puesta a Tierra,4.6,NFPA 70 250.7,"Se presenta continuidad entre los conductores de tierras y conexiones equipotenciales",NO
+5,5. Sistemas contra descargas atmosféricas directas,5.1,RTCR 458:2011,"Cumple la edificación con el requerimiento de contar con un sistema contra descargas atmosféricas.",NO
+5,5. Sistemas contra descargas atmosféricas directas,5.2,RTCR 458:2011,"Las condiciones, conexión y el estado de la instalación cumplen los requisitos",NO
+5,5. Sistemas contra descargas atmosféricas directas,5.3,RTCR 458:2011,"Cumple la malla de tierras con los valores requeridos para el correcto funcionamiento del sistema de descargas atmosféricas instalado",NO
+6,6. Espacios físicos para los equipos y cuartos eléctricos,6.1,NFPA 70 110.26 (a), (e) y (f),"Se cumplen con los volúmenes de espacio de trabajo y espacios dedicados a equipos eléctricos",NO
+6,6. Espacios físicos para los equipos y cuartos eléctricos,6.2,NFPA 70 110.26 (d),"Se cumplen los requisitos de acceso e iluminación para los cuartos eléctricos",NO
+7,7. Transformadores de baja tensión,7.1,NFPA 70 450.2 450.11,"La placa de datos se encuentra en su lugar y tiene los datos completos y visibles",NO
+7,7. Transformadores de baja tensión,7.2,NFPA 70 450.12,"El transformador, componentes y conexiones están debidamente rotulados",NO
+7,7. Transformadores de baja tensión,7.3,NFPA 70 450.8,"El estado físico del transformador es el adecuado, no presenta evidencia de corrosión o daño físico",NO
+7,7. Transformadores de baja tensión,7.4,NFPA 70 450.9 550.21,"Cumple con los requisitos de montaje y ventilación",NO
+7,7. Transformadores de baja tensión,7.5,NFPA 70 240.3 240.21 450.3,"El transformador cuenta con las protecciones y cables alimentadores adecuados",NO
+8,8. Tableros y protecciones,8.1,NFPA 70 110.28 408.58,"Las placas de datos del tablero se encuentran en su lugar y tienen los datos completos y visibles",NO
+8,8. Tableros y protecciones,8.2,NFPA 70 110.16 110.22 408.4,"Cumple la rotulación del tablero con la información necesaria y suficiente para su operación segura",NO
+8,8. Tableros y protecciones,8.3,RTCR 458:2011,"El estado físico exterior del tablero se encuentra en condiciones óptimas de seguridad y su correcta operación para las personas",NO
+8,8. Tableros y protecciones,8.4,RTCR 458:2011,"El estado físico interior del tablero se encuentra en condiciones óptimas de seguridad y su correcta operación para las personas",NO
+8,8. Tableros y protecciones,8.5,NFPA 70 110.26 408.18,"Cumple con los requisitos de montaje y ubicación",NO
+8,8. Tableros y protecciones,8.6,NFPA 70 310.120,"Están los circuitos y tuberías correctamente identificados y rotulados",NO
+8,8. Tableros y protecciones,8.7,NFPA 70 250.4 250.8 408.22,"Se cumple con el requisito de protección por falla a tierra en la instalación",NO
+8,8. Tableros y protecciones,8.8,NFPA 70 230.95 408.37,"Se cumple con el requisito de instalar interruptores con protección de falla a tierra (GFCI) en zonas húmedas",NO
+8,8. Tableros y protecciones,8.9,NFPA 70 408.30,"Los interruptores cumplen con la capacidad nominal de acuerdo a los cables. Es coincidente con la carga",NO
+8,8. Tableros y protecciones,8.10,NFPA 70 240.12 517.19,"Se cumple con los requisitos de coordinación de protecciones",NO
+8,8. Tableros y protecciones,8.11,NFPA 70 250,"Se presenta continuidad eléctrica entre barra de neutro y barra de tierra",NO
+8,8. Tableros y protecciones,8.12,NFPA 70 110.12(A) 408.7,"Las aberturas no utilizadas se encuentran cerradas adecuadamente",NO
+8,8. Tableros y protecciones,8.13,NFPA 70 110.14,"Los conductores se encuentran conectados en las terminales y empalmes de manera adecuada",NO
+9,9. Conductores,9.1,NFPA 70 300.4,"Se encuentran los conductores en buen estado de conservación",NO
+9,9. Conductores,9.2,NFPA 70 210.5 215.12,"Existen rotulación para identificación de conductores de fases, neutro y de tierras, clara y evidente",NO
+9,9. Conductores,9.3,NFPA 70 300.3,"Cumple la medición de resistencia de aislamiento de bajo voltaje en los de conductores de alimentadores y subalimentadores",NO
+9,9. Conductores,9.4,NFPA 70 215 230 310,"Los conductores están dimensionados de acuerdo a la carga",NO
+9,9. Conductores,9.5,NFPA 70 400,"Se usan las extensiones de manera correcta y son certificadas",NO
+10,"10. Canalizaciones, cajas de registro y de conexiones",10.1,NFPA 70 300.7,"Cumplen los requisitos de accesibilidad y conservación las canalizaciones y registros de la instalación",NO
+10,"10. Canalizaciones, cajas de registro y de conexiones",10.2,NFPA 70 300.11,"Están los soportes instalados y conservados de manera correcta",NO
+10,"10. Canalizaciones, cajas de registro y de conexiones",10.3,NFPA 70 300.4 300.5 300.10,"Están las canalizaciones, conexiones y cajas de registro protegidas de daños mecánicos en los pasos de muros y suelos",NO
+10,"10. Canalizaciones, cajas de registro y de conexiones",10.4,NFPA 70 300.17,"Cumplen las canalizaciones, cajas de registro y conexiones los requerimientos de dimensionado y llenado",NO
+10,"10. Canalizaciones, cajas de registro y de conexiones",10.5,NFPA 70 300.15,"Cuenta con terminaciones adecuadas en las cajas de distribución",NO
+11,11. Receptáculos y apagadores,11.1,NFPA 70 404 406,"Las condiciones y el estado de la instalación cumple los requisitos",NO
+11,11. Receptáculos y apagadores,11.2,NFPA 70 404 406,"El montaje de los accesorios eléctricos permite su operación de manera segura",NO
+11,11. Receptáculos y apagadores,11.3,NFPA 70 404 406,"Corresponden los accesorios eléctricos al uso final que se les está dando",NO
+11,11. Receptáculos y apagadores,11.4,NFPA 70 210.8(B),"Los receptáculos cuentan con protección GFCI en lugares húmedos",NO
+12,12. Motores,12.1,NFPA 70 430.6(A)(2),"Está la placa de datos legible y disponible en el equipo",NO
+12,12. Motores,12.2,NFPA 70 430.7,"Cumple con los requisitos de rotulación mínima requerida",NO
+12,12. Motores,12.3,NFPA 70 430.10 430.11 430.12,"El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea",NO
+12,12. Motores,12.4,NFPA 70 430.14,"Es el montaje y ventilación segura",NO
+12,12. Motores,12.5,NFPA 70 430.6,"Cuenta con las protecciones, controles y cables acordes con sus características eléctricas",NO
+13,13. UPS,13.1,RTCR 458:2011,"Está la placa de datos legible y disponible en el equipo",NO
+13,13. UPS,13.2,RTCR 458:2011,"Cumple con los requisitos de rotulación mínima requerida",NO
+13,13. UPS,13.3,RTCR 458:2011,"El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea",NO
+13,13. UPS,13.4,RTCR 458:2011,"Es el montaje y ventilación segura",NO
+13,13. UPS,13.5,RTCR 458:2011,"Cuenta con las protecciones, controles y cables acordes con sus características eléctricas",NO
+14,14. Equipos de aire acondicionado y ventilación,14.1,NFPA 70 440.4,"Está la placa de datos legible y disponible en el equipo",NO
+14,14. Equipos de aire acondicionado y ventilación,14.2,NFPA 70 440.5,"Cumple con los requisitos de rotulación mínima requerida",NO
+14,14. Equipos de aire acondicionado y ventilación,14.3,NFPA 70 440,"El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea",NO
+14,14. Equipos de aire acondicionado y ventilación,14.4,NFPA 70 440,"Es el montaje y ventilación segura",NO
+14,14. Equipos de aire acondicionado y ventilación,14.5,NFPA 70 440.31 440.51 440.21,"Cuenta con las protecciones, controles y cables acordes con sus características eléctricas",NO
+15,15. Generador de emergencia,15.1,NFPA 70 445.11,"Está la placa de datos legible y disponible en el equipo",NO
+15,15. Generador de emergencia,15.2,NFPA 70 700.5,"Cumple con los requisitos de rotulación mínima requerida",NO
+15,15. Generador de emergencia,15.3,NFPA 70 445.12 445.14 445.15,"El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea",NO
+15,15. Generador de emergencia,15.4,NFPA 70 445.10,"Es el montaje y ventilación segura",NO
+15,15. Generador de emergencia,15.5,NFPA 70 700.6 445.12 445.13,"Cuenta con las protecciones, controles y cables acordes con sus características eléctricas",NO
+15,15. Generador de emergencia,15.6,NFPA 70 700.12,"Cuenta con un sistema de corte automático de alimentación de combustible",NO
+16,16. Sistemas de emergencia,16.1,RNPCIB,"La instalación requiere de un sistema de incendios. En caso positivo, cuenta con este sistema",NO
+16,16. Sistemas de emergencia,16.2,RNPCIB,"La instalación requiere de un sistema de iluminación de emergencia. En caso positivo, cuenta con este sistema",NO
+16,16. Sistemas de emergencia,16.3,RNPCIB,"La instalación requiere de un sistema de rótulos de salida. En caso positivo, cuenta con este sistema",NO
+17,17. Estaciones de servicio,17.1,NFPA 70 514.3 500.1,"Confirme la aplicación del artículo 514 y la clasificación del área, clase, división o zona y grupo. Indíquelo en comentarios",NO
+17,17. Estaciones de servicio,17.2,NFPA 70 501.10 514.4 514.7 514.8,"Verifique los métodos de cableado. Indique en comentarios",NO
+17,17. Estaciones de servicio,17.3,NFPA 70 501.15 514.9,"Verifique que los sellos estén adecuadamente instalados. Indique en comentarios",NO
+17,17. Estaciones de servicio,17.4,NFPA 70 501.10,"Verifique que las conexiones flexibles deben ser listadas y aprobadas para su uso según la clase.",NO
+17,17. Estaciones de servicio,17.5,NFPA 70 501.30,"Verifique la puesta a tierra y unión según la clase",NO
+17,17. Estaciones de servicio,17.6,NFPA 70 514.11,"Verifique que el circuito de emergencia y el desconectador principal desconecte todos los conductores",NO
+17,17. Estaciones de servicio,17.7,NFPA 70 501.140,"Los cordones flexibles y tomacorrientes están aprobados",NO
+17,17. Estaciones de servicio,17.8,NFPA 70 501.150,"Los sistemas de señalización, alarma, comunicación y control remoto cumplen la instalación",NO
+17,17. Estaciones de servicio,17.9,NFPA 70 501.130,"Las luminarias son certificadas y cumplen para la clase y división donde se encuentran instaladas",NO
+
