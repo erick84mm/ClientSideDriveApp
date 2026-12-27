@@ -29,7 +29,7 @@
       </nav>
     </header>
 
-    <!-- SECTION 1: Centered Login & Sign-Up Box -->
+    <!-- SECTION 1: Centered Google Login & Sign-Up Box -->
     <section id="section-login" class="snap-section login-hero-section">
       <div class="auth-card">
         <div class="auth-card-header">
@@ -53,29 +53,7 @@
           <span id="auth-label">Sign in with Google</span>
         </button>
 
-        <div class="auth-divider"><span>or continue with email</span></div>
-
-        <!-- Email / Sign-Up Form Flow -->
-        <form id="verify-auth-form" class="verify-auth-form">
-          <div id="signup-name-field" class="form-group" style="display:none;">
-            <label for="auth-fullname">Full Name or Organization</label>
-            <input type="text" id="auth-fullname" placeholder="Jane Doe" autocomplete="name">
-          </div>
-
-          <div class="form-group">
-            <label for="auth-email">Work Email</label>
-            <input type="email" id="auth-email" placeholder="you@verifycr.com" autocomplete="email" required>
-          </div>
-
-          <div class="form-group">
-            <label for="auth-password">Password</label>
-            <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" required>
-          </div>
-
-          <button type="submit" id="email-submit-btn" class="email-submit-btn">Sign In</button>
-        </form>
-
-        <div id="status" class="auth-status-note">Connect your Google account to initialize your <strong>ontrack</strong> workspace.</div>
+        <div id="status" class="auth-status-note">Connect your authorized Google account to load your <strong>ontrack</strong> workspace.</div>
 
         <!-- Existing Dashboard Folder Grid (Hidden until logged in if staying on landing) -->
         <div id="folder-grid" class="grid"></div>
@@ -190,7 +168,7 @@
   </div>
 
   <!-- =========================================================
-       MAXIMIZED WORKSPACE SHELL (UNCHANGED)
+       MAXIMIZED WORKSPACE SHELL
        ========================================================= -->
   <div id="workspace-shell">
     <!-- Collapsible Left Sidebar -->
@@ -354,14 +332,14 @@
   <script src="js/modals.js"></script>
   <script src="js/main.js"></script>
 
-  <!-- Landing Page Interactions (Sign In / Sign Up Toggle & Mobile Sidebar Backdrop) -->
+  <!-- Landing Page Interactions (Google Sign In / Sign Up Toggle & Mobile Sidebar Backdrop) -->
   <script>
     // Mobile sidebar backdrop close
     document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
       document.getElementById('sidebar-close-btn')?.click();
     });
 
-    // Sign In vs Sign Up tab toggle
+    // Sign In vs Sign Up tab toggle (Google-only copy)
     document.querySelectorAll('.auth-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         document.querySelectorAll('.auth-tab').forEach(t => {
@@ -372,23 +350,16 @@
         tab.setAttribute('aria-selected', 'true');
 
         const isSignUp = tab.dataset.authMode === 'signup';
-        document.getElementById('signup-name-field').style.display = isSignUp ? 'block' : 'none';
         document.getElementById('auth-card-title').textContent = isSignUp
-          ? 'Create your VerifyCR account'
+          ? 'Create your VerifyCR workspace'
           : 'Welcome back to VerifyCR';
-        document.getElementById('email-submit-btn').textContent = isSignUp
-          ? 'Create Account'
-          : 'Sign In';
+        document.getElementById('auth-card-subtitle').textContent = isSignUp
+          ? 'Initialize your private client-side workspace using your authorized Google account.'
+          : 'Access your private client-side workspace powered by Google Drive.';
         document.getElementById('auth-label').textContent = isSignUp
           ? 'Sign up with Google'
           : 'Sign in with Google';
       });
-    });
-
-    // Trigger Google OAuth if user submits email form (client-side Drive backend)
-    document.getElementById('verify-auth-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      document.getElementById('auth-btn')?.click();
     });
 
     // Template Contact Form feedback

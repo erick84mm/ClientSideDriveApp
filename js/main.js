@@ -37,6 +37,12 @@ function scheduleSilentRefresh(delayMs) {
   }, delayMs);
 }
 
+function getDisconnectedAuthLabel() {
+  const activeTab = document.querySelector('.auth-tab.active');
+  const isSignUp = activeTab && activeTab.dataset.authMode === 'signup';
+  return isSignUp ? 'Sign up with Google' : 'Sign in with Google';
+}
+
 function setConnectionStatus(isConnected) {
   document.querySelectorAll('.status-dot').forEach(function (dot) {
     dot.classList.toggle('connected', isConnected);
@@ -45,7 +51,7 @@ function setConnectionStatus(isConnected) {
 
   const label = document.getElementById('auth-label');
   if (label) {
-    label.textContent = isConnected ? 'Connected' : 'Sign in with Google';
+    label.textContent = isConnected ? 'Connected' : getDisconnectedAuthLabel();
   }
 
   const titleText = isConnected
@@ -103,6 +109,12 @@ document.head.appendChild(gisScript);
 
 // Restore active session immediately on page refresh if token is still valid
 window.addEventListener('DOMContentLoaded', async function () {
+  // Keep sidebar collapsed by default on mobile viewports
+  if (window.innerWidth <= 768 && sidebarEl) {
+    sidebarEl.classList.add('collapsed');
+    document.body.classList.add('sidebar-is-collapsed');
+  }
+
   if (loadSavedSessionToken()) {
     setConnectionStatus(true);
     await DriveManager.initWorkspace();
@@ -116,13 +128,18 @@ if (authBtn) authBtn.onclick = triggerLogin;
 const compactAuthBtn = document.getElementById('compact-auth-btn');
 if (compactAuthBtn) compactAuthBtn.onclick = triggerLogin;
 
-// Breadcrumb 'ontrack' click returns to main card index
+// Breadcrumb 'ontrack' click returns to main landing / folder card view
 const breadcrumbRoot = document.getElementById('breadcrumb-root');
 if (breadcrumbRoot) {
   breadcrumbRoot.onclick = function () {
     document.body.classList.remove('workspace-active');
     TemplateManager.activeFolderId = null;
     TemplateManager.activeFileId = null;
+
+    const snapContainer = document.getElementById('landing-experience');
+    if (snapContainer) {
+      snapContainer.scrollTo({ top: 0, behavior: 'instant' });
+    }
   };
 }
 
