@@ -107,6 +107,17 @@
       const emptyEca = document.getElementById("cfg-logo-eca-empty");
       if (tpl.logoEcaDataUrl) { prevEca.src = tpl.logoEcaDataUrl; prevEca.classList.remove("hidden"); emptyEca.classList.add("hidden"); }
       else { prevEca.classList.add("hidden"); emptyEca.classList.remove("hidden"); }
+
+      if (window.parent && window.parent !== window) {
+        if (window.parent.DriveManager && typeof window.parent.DriveManager.applyBrandLogos === "function") {
+          window.parent.DriveManager.applyBrandLogos(tpl);
+        } else {
+          window.parent.postMessage({
+            type: "UPDATE_BRAND_LOGOS",
+            logos: { logoDataUrl: tpl.logoDataUrl || "", logoEcaDataUrl: tpl.logoEcaDataUrl || "" }
+          }, "*");
+        }
+      }
     }
 
     async function syncLogosToDrive() {
