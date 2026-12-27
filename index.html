@@ -21,20 +21,29 @@
         <span class="verify-logo-mark">V</span>
         <span id="app-title" class="verify-logo-text">verifycr</span>
       </a>
-      <nav class="verify-nav-links" aria-label="Landing sections">
-        <a href="#section-banner">Overview</a>
-        <a href="#section-use-cases">Use Cases</a>
-        <a href="#section-about">About</a>
-        <a href="#section-contact">Contact</a>
-      </nav>
+
+      <div class="verify-nav-right">
+        <nav class="verify-nav-links" aria-label="Landing sections">
+          <a href="#section-banner" data-i18n="nav_overview">Overview</a>
+          <a href="#section-use-cases" data-i18n="nav_use_cases">Use Cases</a>
+          <a href="#section-about" data-i18n="nav_about">About</a>
+          <a href="#section-contact" data-i18n="nav_contact">Contact</a>
+        </nav>
+
+        <!-- EN / ES Language Picker -->
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="es">ES</button>
+        </div>
+      </div>
     </header>
 
     <!-- SECTION 1: Centered Google Login Box -->
     <section id="section-login" class="snap-section login-hero-section">
       <div class="auth-card">
         <div class="auth-card-header">
-          <h1 id="auth-card-title">Welcome to VerifyCR</h1>
-          <p id="auth-card-subtitle">Access your private client-side workspace powered by Google Drive.</p>
+          <h1 id="auth-card-title" data-i18n="login_title">Welcome to VerifyCR</h1>
+          <p id="auth-card-subtitle" data-i18n="login_subtitle">Access your private client-side workspace powered by Google Drive.</p>
         </div>
 
         <!-- Primary Google OAuth Action (Wired to existing #auth-btn) -->
@@ -46,17 +55,17 @@
             <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 10.6 0 12.3s.6 3.3 1.6 5.3l3.7-2.8z"/>
             <path fill="#34A853" d="M12 23.6c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8c1.9 3.9 5.8 6.9 10.4 6.9z"/>
           </svg>
-          <span id="auth-label">Sign in with Google</span>
+          <span id="auth-label" data-i18n="login_btn">Sign in with Google</span>
         </button>
 
-        <div id="status" class="auth-status-note">Connect your authorized Google account to load your <strong>ontrack</strong> workspace.</div>
+        <div id="status" class="auth-status-note" data-i18n-html="login_status_default">Connect your authorized Google account to load your <strong>ontrack</strong> workspace.</div>
 
-        <!-- Existing Dashboard Folder Grid (Hidden until logged in if staying on landing) -->
+        <!-- Existing Dashboard Folder Grid -->
         <div id="folder-grid" class="grid"></div>
       </div>
 
       <a href="#section-banner" class="scroll-cue" aria-label="Scroll down to explore VerifyCR">
-        <span>Scroll to explore</span>
+        <span data-i18n="scroll_cue">Scroll to explore</span>
         <span class="scroll-arrow">↓</span>
       </a>
     </section>
@@ -64,14 +73,14 @@
     <!-- SECTION 2: VerifyCR Banner Section -->
     <section id="section-banner" class="snap-section banner-section">
       <div class="section-inner">
-        <span class="section-eyebrow">VERIFYCR PLATFORM</span>
-        <h2>Zero-Server Verification &amp; Private Document Control</h2>
-        <p class="section-lead">
+        <span class="section-eyebrow" data-i18n="banner_eyebrow">VERIFYCR PLATFORM</span>
+        <h2 data-i18n="banner_title">Zero-Server Verification &amp; Private Document Control</h2>
+        <p class="section-lead" data-i18n="banner_lead">
           VerifyCR combines client-side speed with your own Google Drive storage—keeping sensitive records, compliance logs, and structured notes completely under your ownership.
         </p>
         <div class="banner-cta-row">
-          <a href="#section-login" class="cta-primary">Sign In Now</a>
-          <a href="#section-use-cases" class="cta-secondary">Explore Use Cases</a>
+          <a href="#section-login" class="cta-primary" data-i18n="banner_cta_primary">Sign In Now</a>
+          <a href="#section-use-cases" class="cta-secondary" data-i18n="banner_cta_secondary">Explore Use Cases</a>
         </div>
       </div>
     </section>
@@ -79,23 +88,23 @@
     <!-- SECTION 3: VerifyCR Use Cases Section -->
     <section id="section-use-cases" class="snap-section use-cases-section">
       <div class="section-inner">
-        <span class="section-eyebrow">USE CASES</span>
-        <h2>Built for High-Trust Workflows</h2>
+        <span class="section-eyebrow" data-i18n="uc_eyebrow">USE CASES</span>
+        <h2 data-i18n="uc_title">Built for High-Trust Workflows</h2>
         <div class="use-case-grid">
           <article class="use-case-card">
             <div class="uc-icon">🛡️</div>
-            <h3>Credential &amp; Compliance Audits</h3>
-            <p>Maintain verifiable checklists, Markdown SOPs, and side-by-side PDF evidence directly inside encrypted Drive folders.</p>
+            <h3 data-i18n="uc_1_title">Credential &amp; Compliance Audits</h3>
+            <p data-i18n="uc_1_desc">Maintain verifiable checklists, Markdown SOPs, and side-by-side PDF evidence directly inside encrypted Drive folders.</p>
           </article>
           <article class="use-case-card">
             <div class="uc-icon">📄</div>
-            <h3>Client Onboarding &amp; KYC</h3>
-            <p>Review submitted PDFs alongside structured verification notes without uploading client documents to third-party servers.</p>
+            <h3 data-i18n="uc_2_title">Client Onboarding &amp; KYC</h3>
+            <p data-i18n="uc_2_desc">Review submitted PDFs alongside structured verification notes without uploading client documents to third-party servers.</p>
           </article>
           <article class="use-case-card">
             <div class="uc-icon">⚡</div>
-            <h3>Private Team Knowledge Base</h3>
-            <p>Organize role-based folders with instant browser editing, local version history, and zero infrastructure maintenance.</p>
+            <h3 data-i18n="uc_3_title">Private Team Knowledge Base</h3>
+            <p data-i18n="uc_3_desc">Organize role-based folders with instant browser editing, local version history, and zero infrastructure maintenance.</p>
           </article>
         </div>
       </div>
@@ -104,23 +113,23 @@
     <!-- SECTION 4: VerifyCR About Us Section -->
     <section id="section-about" class="snap-section about-section">
       <div class="section-inner">
-        <span class="section-eyebrow">ABOUT US</span>
-        <h2>Privacy by Architecture, Not Policy</h2>
-        <p class="section-lead">
+        <span class="section-eyebrow" data-i18n="about_eyebrow">ABOUT US</span>
+        <h2 data-i18n="about_title">Privacy by Architecture, Not Policy</h2>
+        <p class="section-lead" data-i18n-html="about_lead">
           At <strong>verifycr.com</strong>, we believe your operational data shouldn't live on another vendor's database. Our client-side architecture runs directly in your browser and syncs straight to your Google Drive.
         </p>
         <div class="about-metrics">
           <div class="metric-box">
             <strong>100%</strong>
-            <span>Client-Side Execution</span>
+            <span data-i18n="metric_1">Client-Side Execution</span>
           </div>
           <div class="metric-box">
-            <strong>Zero</strong>
-            <span>Third-Party Data Storage</span>
+            <strong data-i18n="metric_2_val">Zero</strong>
+            <span data-i18n="metric_2">Third-Party Data Storage</span>
           </div>
           <div class="metric-box">
-            <strong>Instant</strong>
-            <span>Markdown &amp; PDF Split View</span>
+            <strong data-i18n="metric_3_val">Instant</strong>
+            <span data-i18n="metric_3">Markdown &amp; PDF Split View</span>
           </div>
         </div>
       </div>
@@ -129,16 +138,16 @@
     <!-- SECTION 5: VerifyCR Contact Section -->
     <section id="section-contact" class="snap-section contact-section">
       <div class="section-inner contact-inner">
-        <span class="section-eyebrow">CONTACT</span>
-        <h2>Get in Touch with VerifyCR</h2>
-        <p class="section-lead">Have questions about enterprise setup, custom domains, or Drive permissions? Send us a message.</p>
+        <span class="section-eyebrow" data-i18n="contact_eyebrow">CONTACT</span>
+        <h2 data-i18n="contact_title">Get in Touch with VerifyCR</h2>
+        <p class="section-lead" data-i18n="contact_lead">Have questions about enterprise setup, custom domains, or Drive permissions? Send us a message.</p>
         <form id="contact-form" class="contact-card">
           <div class="contact-row">
-            <input type="text" placeholder="Your Name" required>
-            <input type="email" placeholder="you@company.com" required>
+            <input type="text" data-i18n-placeholder="contact_name_ph" placeholder="Your Name" required>
+            <input type="email" data-i18n-placeholder="contact_email_ph" placeholder="you@company.com" required>
           </div>
-          <textarea rows="3" placeholder="Tell us about your verification workflow..." required></textarea>
-          <button type="submit" class="cta-primary">Send Message</button>
+          <textarea rows="3" data-i18n-placeholder="contact_msg_ph" placeholder="Tell us about your verification workflow..." required></textarea>
+          <button type="submit" id="contact-submit-btn" class="cta-primary" data-i18n="contact_submit">Send Message</button>
         </form>
       </div>
     </section>
@@ -150,15 +159,15 @@
           <span class="verify-logo-mark">V</span>
           <span class="verify-logo-text">verifycr</span>
         </div>
-        <p class="footer-tagline">Client-side verification &amp; private Drive workspace at <strong>verifycr.com</strong>.</p>
+        <p class="footer-tagline" data-i18n-html="footer_tagline">Client-side verification &amp; private Drive workspace at <strong>verifycr.com</strong>.</p>
         <div class="footer-links">
-          <a href="#section-login">Sign In</a>
-          <a href="#section-banner">Platform</a>
-          <a href="#section-use-cases">Use Cases</a>
-          <a href="#section-about">About Us</a>
-          <a href="#section-contact">Contact</a>
+          <a href="#section-login" data-i18n="footer_signin">Sign In</a>
+          <a href="#section-banner" data-i18n="footer_platform">Platform</a>
+          <a href="#section-use-cases" data-i18n="footer_use_cases">Use Cases</a>
+          <a href="#section-about" data-i18n="footer_about">About Us</a>
+          <a href="#section-contact" data-i18n="footer_contact">Contact</a>
         </div>
-        <p class="footer-copy">&copy; 2026 VerifyCR (verifycr.com). All rights reserved.</p>
+        <p class="footer-copy" data-i18n="footer_copy">&copy; 2026 VerifyCR (verifycr.com). All rights reserved.</p>
       </div>
     </footer>
   </div>
@@ -194,7 +203,7 @@
 
           <div class="breadcrumb-nav">
             <div class="breadcrumb-dropdown">
-              <button id="breadcrumb-root" class="crumb-root" type="button" title="Return to dashboard (Tap or hover to switch folders)">ontrack</button>
+              <button id="breadcrumb-root" class="crumb-root" type="button" title="Return to dashboard">ontrack</button>
               <div id="breadcrumb-menu" class="dropdown-menu"></div>
             </div>
             <span class="crumb-sep">/</span>
@@ -208,17 +217,23 @@
           <!-- New File, Edit, Delete, History, Save & Cancel Controls -->
           <div id="editor-actions" class="editor-actions">
             <span id="save-feedback" class="save-feedback"></span>
-            <button id="new-file-btn" class="action-btn" type="button" title="Create a new .md or .html file">+ New</button>
-            <button id="edit-btn" class="action-btn" type="button" title="Edit current file">Edit</button>
-            <button id="delete-file-btn" class="action-btn danger" type="button" title="Move current file to Trash">Delete</button>
+            <button id="new-file-btn" class="action-btn" type="button" data-i18n="ws_new">+ New</button>
+            <button id="edit-btn" class="action-btn" type="button" data-i18n="ws_edit">Edit</button>
+            <button id="delete-file-btn" class="action-btn danger" type="button" data-i18n="ws_delete">Delete</button>
 
             <div id="history-dropdown" class="breadcrumb-dropdown" style="display:none;">
-              <button id="history-btn" class="action-btn" type="button" title="Restore local IndexedDB snapshots">History ▾</button>
+              <button id="history-btn" class="action-btn" type="button" data-i18n="ws_history">History ▾</button>
               <div id="history-menu" class="dropdown-menu history-menu"></div>
             </div>
 
-            <button id="save-btn" class="action-btn primary" type="button" style="display:none;" title="Save changes to Google Drive (Ctrl+S)">Save</button>
-            <button id="cancel-btn" class="action-btn" type="button" style="display:none;" title="Discard changes">Cancel</button>
+            <button id="save-btn" class="action-btn primary" type="button" style="display:none;" data-i18n="ws_save">Save</button>
+            <button id="cancel-btn" class="action-btn" type="button" style="display:none;" data-i18n="ws_cancel">Cancel</button>
+          </div>
+
+          <!-- Compact Language Toggle Inside Workspace -->
+          <div class="lang-switcher compact" role="group" aria-label="Workspace language selector">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="es">ES</button>
           </div>
 
           <button id="compact-auth-btn" class="compact-auth-btn" type="button" title="Google Drive Connection Status" aria-label="Google Drive Connection Status">
@@ -232,39 +247,39 @@
 
       <!-- Full-Height In-Browser Editor + Collapsible Right Live Preview (Edit Mode & PDF Split Mode) -->
       <div id="editor-container" class="editor-container" style="display:none;">
-        <!-- Left PDF Reader Pane (Only visible when reading a PDF side-by-side) -->
+        <!-- Left PDF Reader Pane -->
         <div id="pdf-reader-pane" class="pdf-reader-pane" style="display:none;">
           <div class="pdf-reader-header">
             <span id="pdf-reader-title">📄 Document.pdf</span>
-            <button id="close-pdf-btn" class="action-btn" type="button" title="Close PDF & return to folder">Close PDF</button>
+            <button id="close-pdf-btn" class="action-btn" type="button" data-i18n="ws_close_pdf">Close PDF</button>
           </div>
           <iframe id="pdf-viewer-frame"></iframe>
         </div>
 
-        <!-- Draggable Center Resizer Bar with Collapse/Expand Arrows -->
-        <div id="pdf-split-resizer" class="pdf-split-resizer" style="display:none;" title="Drag to resize PDF & Markdown panes">
-          <button id="collapse-pdf-btn" class="resizer-arrow-btn" type="button" title="Collapse PDF pane" aria-label="Collapse PDF pane">«</button>
+        <!-- Draggable Center Resizer Bar -->
+        <div id="pdf-split-resizer" class="pdf-split-resizer" style="display:none;">
+          <button id="collapse-pdf-btn" class="resizer-arrow-btn" type="button" aria-label="Collapse PDF pane">«</button>
           <div class="resizer-grip" aria-hidden="true">⋮</div>
-          <button id="collapse-md-btn" class="resizer-arrow-btn" type="button" title="Collapse Markdown editor" aria-label="Collapse Markdown editor">»</button>
+          <button id="collapse-md-btn" class="resizer-arrow-btn" type="button" aria-label="Collapse Markdown editor">»</button>
         </div>
 
         <!-- Markdown / HTML Editor Pane -->
         <div id="editor-pane" class="editor-pane">
           <div id="md-toolbar" class="md-toolbar" style="display:none;"></div>
-          <textarea id="code-editor" spellcheck="false" placeholder="Write HTML or Markdown here..."></textarea>
+          <textarea id="code-editor" spellcheck="false" data-i18n-placeholder="ws_editor_ph" placeholder="Write HTML or Markdown here..."></textarea>
         </div>
 
-        <!-- Right Side Preview Panel (Collapsed by Default) -->
+        <!-- Right Side Preview Panel -->
         <aside id="live-preview-panel" class="live-preview-panel collapsed">
-          <button id="preview-toggle-btn" class="preview-toggle-btn" type="button" title="Toggle live preview">
+          <button id="preview-toggle-btn" class="preview-toggle-btn" type="button">
             <span id="preview-toggle-arrow" class="preview-arrow">«</span>
-            <span class="preview-label">Preview</span>
+            <span class="preview-label" data-i18n="ws_preview">Preview</span>
           </button>
 
           <div class="live-preview-body">
             <div class="live-preview-header">
-              <span>Live Preview</span>
-              <button id="preview-collapse-btn" class="icon-btn" type="button" title="Collapse preview" aria-label="Collapse preview">»</button>
+              <span data-i18n="ws_live_preview">Live Preview</span>
+              <button id="preview-collapse-btn" class="icon-btn" type="button" aria-label="Collapse preview">»</button>
             </div>
             <iframe id="live-preview-frame" sandbox="allow-scripts"></iframe>
           </div>
@@ -276,10 +291,10 @@
   <!-- New File Modal -->
   <div id="new-file-modal" class="modal-backdrop" style="display:none;">
     <div class="modal-card">
-      <h3>Create New Page</h3>
-      <p class="modal-sub">Creating inside <strong id="modal-folder-name">folder</strong></p>
+      <h3 data-i18n="modal_new_file_title">Create New Page</h3>
+      <p class="modal-sub"><span data-i18n="modal_creating_inside">Creating inside</span> <strong id="modal-folder-name">folder</strong></p>
 
-      <label class="modal-label" for="new-file-name">File Name</label>
+      <label class="modal-label" for="new-file-name" data-i18n="modal_file_name">File Name</label>
       <div class="modal-input-row">
         <input type="text" id="new-file-name" placeholder="e.g., meeting-notes" autocomplete="off" autocapitalize="none" spellcheck="false">
         <select id="new-file-ext">
@@ -289,8 +304,8 @@
       </div>
 
       <div class="modal-footer">
-        <button id="modal-cancel-btn" class="action-btn" type="button">Cancel</button>
-        <button id="modal-create-btn" class="action-btn primary" type="button">Create &amp; Edit</button>
+        <button id="modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancel</button>
+        <button id="modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_edit">Create &amp; Edit</button>
       </div>
     </div>
   </div>
@@ -298,26 +313,27 @@
   <!-- New Folder Modal -->
   <div id="new-folder-modal" class="modal-backdrop" style="display:none;">
     <div class="modal-card">
-      <h3>Create New Folder</h3>
-      <p class="modal-sub">Adding subfolder inside <strong>ontrack</strong></p>
+      <h3 data-i18n="modal_new_folder_title">Create New Folder</h3>
+      <p class="modal-sub"><span data-i18n="modal_adding_inside">Adding subfolder inside</span> <strong>ontrack</strong></p>
 
-      <label class="modal-label" for="new-folder-name">Folder Name</label>
+      <label class="modal-label" for="new-folder-name" data-i18n="modal_folder_name">Folder Name</label>
       <div class="modal-input-row">
         <input type="text" id="new-folder-name" placeholder="e.g., Projects" autocomplete="off">
       </div>
 
-      <label class="modal-label" for="new-folder-desc">Short Description</label>
+      <label class="modal-label" for="new-folder-desc" data-i18n="modal_folder_desc">Short Description</label>
       <div class="modal-input-row">
         <input type="text" id="new-folder-desc" placeholder="e.g., Active prototypes and specs" autocomplete="off">
       </div>
 
       <div class="modal-footer">
-        <button id="folder-modal-cancel-btn" class="action-btn" type="button">Cancel</button>
-        <button id="folder-modal-create-btn" class="action-btn primary" type="button">Create Folder</button>
+        <button id="folder-modal-cancel-btn" class="action-btn" type="button" data-i18n="ws_cancel">Cancel</button>
+        <button id="folder-modal-create-btn" class="action-btn primary" type="button" data-i18n="modal_create_folder">Create Folder</button>
       </div>
     </div>
   </div>
 
+  <script src="js/i18n.js"></script>
   <script src="js/storage-db.js"></script>
   <script src="js/drive-api.js"></script>
   <script src="js/workspace-ui.js"></script>
@@ -328,22 +344,19 @@
   <script src="js/modals.js"></script>
   <script src="js/main.js"></script>
 
-  <!-- Landing Page Interactions (Mobile Sidebar Backdrop & Contact Form) -->
+  <!-- Landing Page Interactions -->
   <script>
-    // Mobile sidebar backdrop close
     document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
       document.getElementById('sidebar-close-btn')?.click();
     });
 
-    // Template Contact Form feedback
     document.getElementById('contact-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const btn = e.target.querySelector('button[type="submit"]');
-      const original = btn.textContent;
-      btn.textContent = 'Message Sent ✓';
+      const btn = document.getElementById('contact-submit-btn');
+      btn.textContent = window.VerifyLang ? window.VerifyLang.t('contact_sent') : 'Message Sent ✓';
       btn.disabled = true;
       setTimeout(() => {
-        btn.textContent = original;
+        btn.textContent = window.VerifyLang ? window.VerifyLang.t('contact_submit') : 'Send Message';
         btn.disabled = false;
         e.target.reset();
       }, 2500);

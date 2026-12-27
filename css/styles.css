@@ -103,6 +103,45 @@ body.workspace-active #landing-experience {
   color: #2563eb;
 }
 
+.verify-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.lang-btn.active {
+  background: #2563eb;
+  color: white;
+}
+
+.lang-switcher.compact .lang-btn {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.45rem;
+}
+
+
 /* Section 1: Centered Login & Sign-Up Box */
 .login-hero-section {
   background: radial-gradient(circle at top, #eff6ff 0%, #f8fafc 65%);
