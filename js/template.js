@@ -13,13 +13,81 @@ const TemplateManager = {
   currentRawContent: '',
   folderFilesCache: {},
   fileContentCache: {},
+  sharedAssetsCache: null,
+  bundledHtmlCache: {},
 
   async fetchLocalTemplate(templatePath) {
-    const res = await fetch(templatePath, { cache: 'no-store' });
+    const res = await fetch(templatePath);
     if (!res.ok) {
       throw new Error('Could not load local template: ' + templatePath);
     }
     return await res.text();
+  },
+
+  async getSharedUvieAssets() {
+    if (this.sharedAssetsCache) return this.sharedAssetsCache;
+    try {
+      const [cssText, coreJs] = await Promise.all([
+        this.fetchLocalTemplate('templates/shared/uvie-base.css'),
+        this.fetchLocalTemplate('templates/shared/uvie-core.js')
+      ]);
+      this.sharedAssetsCache = { cssText: cssText, coreJs: coreJs };
+    } catch (e) {
+      this.sharedAssetsCache = { cssText: '', coreJs: '' };
+    }
+    return this.sharedAssetsCache;
+  },
+
+  async assembleHtmlBundle(htmlText, cssCode, jsCode) {
+    const shared = await this.getSharedUvieAssets();
+    let out = htmlText;
+
+    if (shared.cssText && out.includes('</head>')) {
+      out = out.replace('</head>', '<style>\n' + shared.cssText + '\n</style>\n</head>');
+    }
+    if (shared.coreJs) {
+      out = out.replace(
+        /<script[^>]*src=["'](?:\.\.\/shared\/)?uvie-core\.js["'][^>]*><\/script>/i,
+        '<script>\n' + shared.coreJs + '\n<\/script>'
+      );
+    }
+    if (cssCode) {
+      out = out.replace(/<link[^>]*href=["']styles\.css["'][^>]*>/i, '<style>\n' + cssCode + '\n</style>');
+    }
+    if (jsCode) {
+      out = out.replace(/<script[^>]*src=["']main\.js["'][^>]*><\/script>/i, '<script>\n' + jsCode + '\n<\/script>');
+    }
+    return out;
+  },
+
+  async bundleFolderAssets(folderId, htmlText, forceRefresh) {
+    if (!forceRefresh && this.bundledHtmlCache[folderId]) {
+      return this.bundledHtmlCache[folderId];
+    }
+
+    // Reuse cached file list instead of making a redundant Drive files.list call
+    const files = await this.listFolderFiles(folderId, forceRefresh);
+    const cssFile = files.find(function (f) { return f.name.toLowerCase() === 'styles.css'; });
+    const jsFile = files.find(function (f) { return f.name.toLowerCase() === 'main.js'; });
+
+    const [cssCode, jsCode] = await Promise.all([
+      cssFile ? this.getFileTextCached(cssFile.id, forceRefresh) : Promise.resolve(''),
+      jsFile ? this.getFileTextCached(jsFile.id, forceRefresh) : Promise.resolve('')
+    ]);
+
+    const out = await this.assembleHtmlBundle(htmlText, cssCode, jsCode);
+    this.bundledHtmlCache[folderId] = out;
+    return out;
+  },
+
+  async getFileTextCached(fileId, forceRefresh) {
+    if (!forceRefresh && Object.prototype.hasOwnProperty.call(this.fileContentCache, fileId)) {
+      return this.fileContentCache[fileId];
+    }
+    const res = await driveFetch(FILES_API + '/' + fileId + '?alt=media');
+    const text = await res.text();
+    this.fileContentCache[fileId] = text;
+    return text;
   },
 
   async listFolderFiles(folderId, forceRefresh) {
@@ -28,14 +96,13 @@ const TemplateManager = {
     }
     const query = "'" + folderId + "' in parents and trashed = false";
     const res = await driveFetch(
-      FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType)&orderBy=name',
-      { cache: 'no-store' }
+      FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType)&orderBy=name'
     );
     const data = await res.json();
     const files = Array.isArray(data.files) ? data.files : [];
     const viewable = files.filter(function (f) {
       const lower = f.name.toLowerCase();
-      return lower.endsWith('.html') || lower.endsWith('.md');
+      return lower.endsWith('.html') || lower.endsWith('.md') || lower === 'styles.css' || lower === 'main.js';
     });
     this.folderFilesCache[folderId] = viewable;
     return viewable;
@@ -65,23 +132,26 @@ const TemplateManager = {
       breadcrumbCurrent.textContent = folder.name;
     }
 
+    // Fast path: If already bundled in memory, render instantaneously (< 10ms)
+    if (!specificFileId && !forceRefresh && this.bundledHtmlCache[folder.id]) {
+      const cachedFiles = this.folderFilesCache[folder.id] || [];
+      const indexFile = cachedFiles.find(function (f) { return f.name.toLowerCase() === 'index.html'; });
+      if (indexFile) {
+        this.activeFile = indexFile;
+        this.activeFileId = indexFile.id;
+        this.currentRawContent = this.fileContentCache[indexFile.id] || '';
+        if (editBtn) editBtn.style.display = 'inline-block';
+        if (deleteBtn) deleteBtn.style.display = 'inline-block';
+        if (!isSameFolder && fileTabs) {
+          this.renderFileTabs(fileTabs, cachedFiles, folder.name, indexFile.id);
+        }
+        this.renderContentToFrame('index.html', this.bundledHtmlCache[folder.id], 'viewer-frame');
+        return;
+      }
+    }
+
     try {
       const viewableFiles = await this.listFolderFiles(folder.id, forceRefresh);
-
-      if (!isSameFolder && fileTabs) {
-        fileTabs.innerHTML = '';
-        const self = this;
-        viewableFiles.forEach(function (file) {
-          const tab = document.createElement('button');
-          tab.className = 'file-tab';
-          tab.dataset.fileId = file.id;
-          tab.textContent = file.name;
-          tab.onclick = function () {
-            self.selectFile(file, folder.name);
-          };
-          fileTabs.appendChild(tab);
-        });
-      }
 
       if (viewableFiles.length === 0) {
         this.activeFile = null;
@@ -100,7 +170,7 @@ const TemplateManager = {
           viewerFrame.srcdoc =
             '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
             '<body style="font-family:system-ui,-apple-system,sans-serif;padding:20px 16px;color:#475569;">' +
-            '<h2>Empty Folder</h2><p>Tap <strong>+ New</strong> in the top bar to create your first <code>.md</code> or <code>.html</code> file.</p>' +
+            '<h2>Carpeta vacía</h2><p>Haz clic en <strong>+ Nuevo</strong> para crear tu primer archivo.</p>' +
             '</body></html>';
         }
         return;
@@ -108,14 +178,16 @@ const TemplateManager = {
 
       let targetFile = null;
       if (specificFileId) {
-        targetFile = viewableFiles.find(function (f) {
-          return f.id === specificFileId;
-        });
+        targetFile = viewableFiles.find(function (f) { return f.id === specificFileId; });
       }
       if (!targetFile) {
         targetFile = viewableFiles.find(function (f) {
           return f.name.toLowerCase() === 'index.html';
         }) || viewableFiles[0];
+      }
+
+      if (!isSameFolder && fileTabs) {
+        this.renderFileTabs(fileTabs, viewableFiles, folder.name, targetFile.id);
       }
 
       await this.selectFile(targetFile, folder.name);
@@ -124,9 +196,24 @@ const TemplateManager = {
       viewerFrame.srcdoc =
         '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
         '<body style="font-family:system-ui,-apple-system,sans-serif;padding:20px 16px;color:#b91c1c;">' +
-        '<h3>Error loading folder</h3><p>' + err.message + '</p></body></html>';
+        '<h3>Error cargando carpeta</h3><p>' + err.message + '</p></body></html>';
       console.error(err);
     }
+  },
+
+  renderFileTabs(fileTabs, viewableFiles, folderName, activeId) {
+    const self = this;
+    fileTabs.innerHTML = '';
+    viewableFiles.forEach(function (file) {
+      const tab = document.createElement('button');
+      tab.className = 'file-tab' + (file.id === activeId ? ' active' : '');
+      tab.dataset.fileId = file.id;
+      tab.textContent = file.name;
+      tab.onclick = function () {
+        self.selectFile(file, folderName);
+      };
+      fileTabs.appendChild(tab);
+    });
   },
 
   async selectFile(file, folderName) {
@@ -154,66 +241,16 @@ const TemplateManager = {
   },
 
   async renderDriveFile(file, folderName) {
-    let rawText = '';
-    if (Object.prototype.hasOwnProperty.call(this.fileContentCache, file.id)) {
-      rawText = this.fileContentCache[file.id];
-      this.currentRawContent = rawText;
-      this.refreshFileInBackground(file);
-    } else {
-      const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media', { cache: 'no-store' });
-      rawText = await contentRes.text();
-      this.fileContentCache[file.id] = rawText;
-      this.currentRawContent = rawText;
-    }
+    const rawText = await this.getFileTextCached(file.id, false);
+    this.currentRawContent = rawText;
 
-    // Use cached PDF hierarchy (forceRefresh = false) for fast folder rendering
-    if (file.name.toLowerCase() === 'index.html' && typeof PdfManager !== 'undefined' && this.activeFolderId) {
-      try {
-        const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, false);
-        const pdfSectionHtml = PdfManager.buildPdfIndexSectionHtml(pdfTree);
-        if (pdfSectionHtml) {
-          const combinedHtml = rawText.includes('</body>')
-            ? rawText.replace('</body>', pdfSectionHtml + '</body>')
-            : rawText + pdfSectionHtml;
-          this.renderContentToFrame(file.name, combinedHtml, 'viewer-frame');
-          return;
-        }
-      } catch (err) {
-        console.warn('PDF scan skipped:', err);
-      }
-    }
-	    // Bundle sibling styles.css & main.js if present in the same folder
     if (file.name.toLowerCase() === 'index.html' && this.activeFolderId) {
-      rawText = await this.bundleFolderAssets(this.activeFolderId, rawText);
+      const bundledHtml = await this.bundleFolderAssets(this.activeFolderId, rawText, false);
+      this.renderContentToFrame(file.name, bundledHtml, 'viewer-frame');
+      return;
     }
-
 
     this.renderContentToFrame(file.name, rawText, 'viewer-frame');
-  },
-
-  async refreshFileInBackground(file) {
-    try {
-      const contentRes = await driveFetch(FILES_API + '/' + file.id + '?alt=media', { cache: 'no-store' });
-      const freshText = await contentRes.text();
-      if (this.fileContentCache[file.id] !== freshText) {
-        this.fileContentCache[file.id] = freshText;
-        if (this.activeFileId === file.id && (!EditorManager || !EditorManager.isEditing)) {
-          this.currentRawContent = freshText;
-          if (file.name.toLowerCase() === 'index.html' && typeof PdfManager !== 'undefined' && this.activeFolderId) {
-            const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, true);
-            const pdfSectionHtml = PdfManager.buildPdfIndexSectionHtml(pdfTree);
-            const combinedHtml = pdfSectionHtml
-              ? (freshText.includes('</body>') ? freshText.replace('</body>', pdfSectionHtml + '</body>') : freshText + pdfSectionHtml)
-              : freshText;
-            this.renderContentToFrame(file.name, combinedHtml, 'viewer-frame');
-          } else {
-            this.renderContentToFrame(file.name, freshText, 'viewer-frame');
-          }
-        }
-      }
-    } catch (err) {
-      console.warn('Background file sync skipped:', err.message);
-    }
   },
 
   renderContentToFrame(fileName, rawText, targetFrameId) {
@@ -247,6 +284,12 @@ const TemplateManager = {
         '</style></head><body>' +
         renderedHtml +
         '</body></html>';
+    } else if (fileName.toLowerCase().endsWith('.css') || fileName.toLowerCase().endsWith('.js')) {
+      finalHtml =
+        '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
+        '<body style="margin:0;background:#0f172a;color:#f8fafc;padding:16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;">' +
+        '<pre style="margin:0;white-space:pre-wrap;word-break:break-word;">' + rawText.replace(/</g, '&lt;') + '</pre>' +
+        '</body></html>';
     }
 
     viewerFrame.onload = function () {
@@ -257,44 +300,6 @@ const TemplateManager = {
 
     viewerFrame.removeAttribute('srcdoc');
     viewerFrame.srcdoc = finalHtml;
-  },
-
-  async bundleFolderAssets(folderId, htmlText) {
-    try {
-      const query = "'" + folderId + "' in parents and trashed = false";
-      const res = await driveFetch(
-        FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name)',
-        { cache: 'no-store' }
-      );
-      const data = await res.json();
-      const files = Array.isArray(data.files) ? data.files : [];
-
-      const cssFile = files.find(f => f.name.toLowerCase() === 'styles.css');
-      const jsFile = files.find(f => f.name.toLowerCase() === 'main.js');
-      const sharedJsFile = files.find(f => f.name.toLowerCase() === 'uvie-core.js');
-
-      let out = htmlText;
-      if (cssFile) {
-        const cssRes = await driveFetch(FILES_API + '/' + cssFile.id + '?alt=media', { cache: 'no-store' });
-        const cssCode = await cssRes.text();
-        out = out.replace(/<link[^>]*href=["']styles\.css["'][^>]*>/i, '<style>\n' + cssCode + '\n</style>');
-      }
-      if (sharedJsFile) {
-        const sRes = await driveFetch(FILES_API + '/' + sharedJsFile.id + '?alt=media', { cache: 'no-store' });
-        const sCode = await sRes.text();
-        out = out.replace(/<script[^>]*src=["']uvie-core\.js["'][^>]*><\/script>/i, '<script>\n' + sCode + '\n<\/script>');
-      }
-      if (jsFile) {
-        const jsRes = await driveFetch(FILES_API + '/' + jsFile.id + '?alt=media', { cache: 'no-store' });
-        const jsCode = await jsRes.text();
-        out = out.replace(/<script[^>]*src=["']main\.js["'][^>]*><\/script>/i, '<script>\n' + jsCode + '\n<\/script>');
-      }
-      return out;
-    } catch (err) {
-      console.warn('Asset bundling skipped:', err);
-      return htmlText;
-    }
-  },
-
+  }
 };
 

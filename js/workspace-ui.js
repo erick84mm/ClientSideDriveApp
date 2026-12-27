@@ -47,16 +47,23 @@ const DriveManager = {
     }
     const newFolder = await DriveAPI.createFolder(name, description || 'Custom workspace folder.', this.rootFolderId);
     const starterHtml =
-      '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
+      '<!DOCTYPE html>\n<html lang="es">\n<head>\n' +
       '  <meta charset="UTF-8">\n' +
       '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
       '  <title>' + name + '</title>\n' +
+      '  <link rel="stylesheet" href="styles.css">\n' +
       '</head>\n' +
       '<body style="font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 0 auto; padding: 20px 16px; color: #1e293b; line-height: 1.6;">\n' +
-      '  <h1>📁 ' + name + '</h1>\n  <p>' + (description || 'Welcome to your new workspace folder.') + '</p>\n' +
+      '  <h1>📁 ' + name + '</h1>\n  <p>' + (description || 'Bienvenido a esta carpeta de trabajo.') + '</p>\n' +
+      '  <script src="main.js"><\/script>\n' +
       '</body>\n</html>';
 
-    await DriveAPI.createFile(newFolder.id, 'index.html', 'text/html', starterHtml);
+    await Promise.all([
+      DriveAPI.createFile(newFolder.id, 'index.html', 'text/html', starterHtml),
+      DriveAPI.createFile(newFolder.id, 'styles.css', 'text/css', '/* Estilos personalizados para ' + name + ' */\n'),
+      DriveAPI.createFile(newFolder.id, 'main.js', 'application/javascript', '// Lógica personalizada para ' + name + '\n')
+    ]);
+
     await this.refreshFolderList();
     return newFolder;
   },
@@ -64,12 +71,12 @@ const DriveManager = {
   async initWorkspace() {
     const statusEl = document.getElementById('status');
     try {
-      if (statusEl) statusEl.textContent = 'Loading workspace...';
+      if (statusEl) statusEl.textContent = 'Cargando espacio de trabajo...';
       let rootFolder = await DriveAPI.findFolder('ontrack', null);
 
       if (!rootFolder) {
-        if (statusEl) statusEl.textContent = 'Initializing "ontrack" workspace...';
-        rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for VerifyCR', null);
+        if (statusEl) statusEl.textContent = 'Inicializando espacio "ontrack"...';
+        rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for VerifyCR · UVIE OI-059', null);
       }
 
       this.rootFolderId = rootFolder.id;
@@ -80,16 +87,13 @@ const DriveManager = {
         return f.name.toLowerCase();
       }));
 
-      // 2. Only create starter folders that are actually missing
+      // 2. Only create missing UVIE OI-059 folders (uploads index.html, styles.css, main.js)
       const missingConfigs = SUBFOLDER_CONFIG.filter(function (cfg) {
         return !existingNames.has(cfg.name.toLowerCase());
       });
 
       if (missingConfigs.length > 0) {
-        if (statusEl) statusEl.textContent = 'Creando carpetas del sistema UVIE OI-059...';
-        const sharedCore = await TemplateManager.fetchLocalTemplate('templates/shared/uvie-core.js');
-        const sharedCss = await TemplateManager.fetchLocalTemplate('templates/shared/uvie-base.css');
-
+        if (statusEl) statusEl.textContent = 'Creando módulos del sistema UVIE OI-059...';
         await Promise.all(missingConfigs.map(async function (cfg) {
           const sub = await DriveAPI.createFolder(cfg.name, cfg.description, rootFolder.id);
           const [htmlTpl, localCss, localJs] = await Promise.all([
@@ -99,8 +103,7 @@ const DriveManager = {
           ]);
           await Promise.all([
             DriveAPI.createFile(sub.id, 'index.html', 'text/html', htmlTpl),
-            DriveAPI.createFile(sub.id, 'styles.css', 'text/css', sharedCss + '\n' + localCss),
-            DriveAPI.createFile(sub.id, 'uvie-core.js', 'application/javascript', sharedCore),
+            DriveAPI.createFile(sub.id, 'styles.css', 'text/css', localCss),
             DriveAPI.createFile(sub.id, 'main.js', 'application/javascript', localJs)
           ]);
         }));
@@ -113,7 +116,7 @@ const DriveManager = {
       this.renderSidebarTree();
 
       document.body.classList.add('has-folders');
-      if (statusEl) statusEl.textContent = 'Workspace ready. Select a folder below to open it.';
+      if (statusEl) statusEl.textContent = 'Espacio listo. Selecciona un módulo para abrirlo.';
 
       // 3. Enter the workspace immediately into the first folder
       if (workspaceFolders.length > 0) {
@@ -137,7 +140,7 @@ const DriveManager = {
     const preset = SUBFOLDER_CONFIG.find(function (c) {
       return c.name.toLowerCase() === folderName.toLowerCase();
     });
-    return preset ? preset.templatePath : null;
+    return preset ? preset.dir + '/index.html' : null;
   },
 
   openWorkspaceFolder(folder, specificFileId) {
@@ -169,7 +172,7 @@ const DriveManager = {
       const preset = SUBFOLDER_CONFIG.find(function (c) {
         return c.name.toLowerCase() === folder.name.toLowerCase();
       });
-      const description = folder.description || (preset ? preset.description : 'Custom workspace folder.');
+      const description = folder.description || (preset ? preset.description : 'Carpeta personalizada.');
 
       const card = document.createElement('div');
       card.className = 'folder-card';
@@ -184,7 +187,7 @@ const DriveManager = {
 
       const metaEl = document.createElement('div');
       metaEl.className = 'meta';
-      metaEl.textContent = 'Tap to open folder →';
+      metaEl.textContent = 'Abrir módulo →';
 
       card.appendChild(titleEl);
       card.appendChild(descEl);
@@ -255,7 +258,7 @@ const DriveManager = {
 
       const renameBtn = document.createElement('button');
       renameBtn.className = 'tree-mini-btn';
-      renameBtn.title = 'Rename folder';
+      renameBtn.title = 'Renombrar carpeta';
       renameBtn.textContent = '✎';
       renameBtn.onclick = function (e) {
         e.stopPropagation();
@@ -264,7 +267,7 @@ const DriveManager = {
 
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'tree-mini-btn danger';
-      deleteBtn.title = 'Move folder to Trash';
+      deleteBtn.title = 'Mover carpeta a la Papelera';
       deleteBtn.textContent = '×';
       deleteBtn.onclick = function (e) {
         e.stopPropagation();
