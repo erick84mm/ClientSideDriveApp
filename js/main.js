@@ -1,13 +1,31 @@
-window.onload = async function () {
+window.onload = function () {
   const authBtn = document.getElementById('auth-btn');
   const compactAuthBtn = document.getElementById('compact-auth-btn');
   const authLabel = document.getElementById('auth-label');
   const statusEl = document.getElementById('status');
 
-  const stored = await AuthDB.get();
-  if (stored && stored.accessToken) {
-    accessToken = stored.accessToken;
-    tokenExpiry = stored.tokenExpiry || 0;
+  const SESSION_KEY = 'verifycr_oauth_session';
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (saved && saved.accessToken) {
+      accessToken = saved.accessToken;
+      tokenExpiry = saved.tokenExpiry || 0;
+    }
+  } catch (e) {
+    // Ignore storage read errors
+  }
+
+  function saveSession(token, expiry) {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ accessToken: token, tokenExpiry: expiry }));
+    } catch (e) {}
+  }
+
+  function clearSession() {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
   }
 
   function updateAuthUI(connected) {
@@ -37,7 +55,7 @@ window.onload = async function () {
         }
         accessToken = resp.access_token;
         tokenExpiry = Date.now() + ((resp.expires_in || 3599) * 1000) - 60000;
-        await AuthDB.set(accessToken, tokenExpiry);
+        saveSession(accessToken, tokenExpiry);
         updateAuthUI(true);
         if (pendingRefreshResolve) {
           pendingRefreshResolve(accessToken);
@@ -56,11 +74,12 @@ window.onload = async function () {
         if (statusEl) statusEl.textContent = 'Restaurando sesión de Google Drive...';
         try {
           await refreshAccessTokenSilently();
+          saveSession(accessToken, tokenExpiry);
           DriveManager.initWorkspace();
         } catch (err) {
           accessToken = null;
           tokenExpiry = 0;
-          await AuthDB.clear();
+          clearSession();
           updateAuthUI(false);
           if (statusEl) statusEl.textContent = 'La sesión expiró. Inicia sesión con Google para continuar.';
         }
@@ -69,12 +88,12 @@ window.onload = async function () {
   };
   document.head.appendChild(gsiScript);
 
-  async function handleAuthClick() {
+  function handleAuthClick() {
     if (accessToken) {
       google.accounts.oauth2.revoke(accessToken, function () {});
       accessToken = null;
       tokenExpiry = 0;
-      await AuthDB.clear();
+      clearSession();
       updateAuthUI(false);
       document.body.classList.remove('has-folders', 'workspace-active');
       if (statusEl) {
