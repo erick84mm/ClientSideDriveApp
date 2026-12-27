@@ -120,20 +120,24 @@
 
     function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : iso; }
 
-    function openTemplatePage(tabId, templatePath) {
+    function goToPage(pageFile) {
+      if (typeof window.navigatePage === "function") {
+        window.navigatePage(pageFile);
+        return;
+      }
       if (window.parent && window.parent !== window) {
         try {
           if (window.parent.DriveManager && typeof window.parent.DriveManager.switchTab === "function") {
-            window.parent.DriveManager.switchTab(tabId);
+            window.parent.DriveManager.switchTab(pageFile);
             return;
           }
         } catch (e) {
           console.warn("Direct parent call fallback to postMessage:", e);
         }
-        window.parent.postMessage({ type: "NAVIGATE_TAB", tabId: tabId, path: templatePath }, "*");
+        window.parent.postMessage({ type: "NAVIGATE_PAGE", page: pageFile }, "*");
         return;
       }
-      window.location.href = "../" + tabId + "/index.html";
+      window.location.href = pageFile;
     }
 
     function openDB() {
@@ -214,13 +218,13 @@
     function irANuevaVerificacion() {
       localStorage.removeItem("uvie_open_insp_id");
       localStorage.removeItem("uvie_open_insp_drive");
-      openTemplatePage("inspeccion", "templates/inspeccion/index.html");
+      goToPage("inspeccion.html");
     }
 
     function abrirInspeccion(id, driveFileId) {
       localStorage.setItem("uvie_open_insp_id", id);
       localStorage.setItem("uvie_open_insp_drive", driveFileId || "");
-      openTemplatePage("inspeccion", "templates/inspeccion/index.html");
+      goToPage("inspeccion.html");
     }
 
     async function actualizarListaDrive(silent = false) {
