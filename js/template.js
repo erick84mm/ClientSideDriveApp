@@ -60,24 +60,29 @@ const TemplateManager = {
     return out;
   },
 
-  async bundleFolderAssets(folderId, htmlText, forceRefresh) {
-    if (!forceRefresh && this.bundledHtmlCache[folderId]) {
-      return this.bundledHtmlCache[folderId];
+  getPresetDir(folderName) {
+    if (typeof SUBFOLDER_CONFIG === 'undefined') return null;
+    const preset = SUBFOLDER_CONFIG.find(function (c) {
+      return c.name.toLowerCase() === (folderName || '').toLowerCase();
+    });
+    return preset ? preset.dir : null;
+  },
+
+  async buildLocalFolderBundle(folder) {
+    const dir = this.getPresetDir(folder.name);
+    if (!dir) return null;
+    try {
+      const [htmlText, cssCode, jsCode] = await Promise.all([
+        this.fetchLocalTemplate(dir + '/index.html'),
+        this.fetchLocalTemplate(dir + '/styles.css'),
+        this.fetchLocalTemplate(dir + '/main.js')
+      ]);
+      const bundled = await this.assembleHtmlBundle(htmlText, cssCode, jsCode);
+      this.bundledHtmlCache[folder.id] = bundled;
+      return bundled;
+    } catch (e) {
+      return null;
     }
-
-    // Reuse cached file list instead of making a redundant Drive files.list call
-    const files = await this.listFolderFiles(folderId, forceRefresh);
-    const cssFile = files.find(function (f) { return f.name.toLowerCase() === 'styles.css'; });
-    const jsFile = files.find(function (f) { return f.name.toLowerCase() === 'main.js'; });
-
-    const [cssCode, jsCode] = await Promise.all([
-      cssFile ? this.getFileTextCached(cssFile.id, forceRefresh) : Promise.resolve(''),
-      jsFile ? this.getFileTextCached(jsFile.id, forceRefresh) : Promise.resolve('')
-    ]);
-
-    const out = await this.assembleHtmlBundle(htmlText, cssCode, jsCode);
-    this.bundledHtmlCache[folderId] = out;
-    return out;
   },
 
   async getFileTextCached(fileId, forceRefresh) {
@@ -132,24 +137,19 @@ const TemplateManager = {
       breadcrumbCurrent.textContent = folder.name;
     }
 
-    // Fast path: If already bundled in memory, render instantaneously (< 10ms)
-    if (!specificFileId && !forceRefresh && this.bundledHtmlCache[folder.id]) {
-      const cachedFiles = this.folderFilesCache[folder.id] || [];
-      const indexFile = cachedFiles.find(function (f) { return f.name.toLowerCase() === 'index.html'; });
-      if (indexFile) {
-        this.activeFile = indexFile;
-        this.activeFileId = indexFile.id;
-        this.currentRawContent = this.fileContentCache[indexFile.id] || '';
-        if (editBtn) editBtn.style.display = 'inline-block';
-        if (deleteBtn) deleteBtn.style.display = 'inline-block';
-        if (!isSameFolder && fileTabs) {
-          this.renderFileTabs(fileTabs, cachedFiles, folder.name, indexFile.id);
-        }
-        this.renderContentToFrame('index.html', this.bundledHtmlCache[folder.id], 'viewer-frame');
+    // 1. INSTANT PATH: If opening folder default (no specificFileId), render local/cached bundle immediately (<50ms)
+    if (!specificFileId && !forceRefresh) {
+      let instantHtml = this.bundledHtmlCache[folder.id] || await this.buildLocalFolderBundle(folder);
+      if (instantHtml) {
+        this.renderContentToFrame('index.html', instantHtml, 'viewer-frame');
+
+        // Sync Drive file list & any custom Drive edits silently in the background
+        this.syncFolderInBackground(folder, fileTabs, editBtn, deleteBtn, isSameFolder);
         return;
       }
     }
 
+    // 2. STANDARD DRIVE PATH (for custom folders or specific file tabs)
     try {
       const viewableFiles = await this.listFolderFiles(folder.id, forceRefresh);
 
@@ -161,18 +161,12 @@ const TemplateManager = {
         if (typeof DriveManager !== 'undefined') {
           DriveManager.renderSidebarTree();
         }
-        if (fallbackTemplatePath) {
-          const tplHtml = await this.fetchLocalTemplate(fallbackTemplatePath);
-          viewerFrame.removeAttribute('srcdoc');
-          viewerFrame.srcdoc = tplHtml;
-        } else {
-          viewerFrame.removeAttribute('srcdoc');
-          viewerFrame.srcdoc =
-            '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
-            '<body style="font-family:system-ui,-apple-system,sans-serif;padding:20px 16px;color:#475569;">' +
-            '<h2>Carpeta vacía</h2><p>Haz clic en <strong>+ Nuevo</strong> para crear tu primer archivo.</p>' +
-            '</body></html>';
-        }
+        viewerFrame.removeAttribute('srcdoc');
+        viewerFrame.srcdoc =
+          '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
+          '<body style="font-family:system-ui,-apple-system,sans-serif;padding:20px 16px;color:#475569;">' +
+          '<h2>Carpeta vacía</h2><p>Haz clic en <strong>+ Nuevo</strong> para crear tu primer archivo.</p>' +
+          '</body></html>';
         return;
       }
 
@@ -198,6 +192,51 @@ const TemplateManager = {
         '<body style="font-family:system-ui,-apple-system,sans-serif;padding:20px 16px;color:#b91c1c;">' +
         '<h3>Error cargando carpeta</h3><p>' + err.message + '</p></body></html>';
       console.error(err);
+    }
+  },
+
+  async syncFolderInBackground(folder, fileTabs, editBtn, deleteBtn, isSameFolder) {
+    try {
+      const viewableFiles = await this.listFolderFiles(folder.id, false);
+      const indexFile = viewableFiles.find(function (f) { return f.name.toLowerCase() === 'index.html'; });
+      if (!indexFile) return;
+
+      if (this.activeFolderId === folder.id) {
+        this.activeFile = indexFile;
+        this.activeFileId = indexFile.id;
+        if (editBtn) editBtn.style.display = 'inline-block';
+        if (deleteBtn) deleteBtn.style.display = 'inline-block';
+        if (!isSameFolder && fileTabs) {
+          this.renderFileTabs(fileTabs, viewableFiles, folder.name, indexFile.id);
+        }
+        if (typeof DriveManager !== 'undefined') {
+          DriveManager.renderSidebarTree();
+        }
+      }
+
+      // Fetch Drive versions in parallel so Edit button has the exact Drive content ready
+      const cssFile = viewableFiles.find(function (f) { return f.name.toLowerCase() === 'styles.css'; });
+      const jsFile = viewableFiles.find(function (f) { return f.name.toLowerCase() === 'main.js'; });
+
+      const [driveHtml, driveCss, driveJs] = await Promise.all([
+        this.getFileTextCached(indexFile.id, false),
+        cssFile ? this.getFileTextCached(cssFile.id, false) : Promise.resolve(''),
+        jsFile ? this.getFileTextCached(jsFile.id, false) : Promise.resolve('')
+      ]);
+
+      if (this.activeFileId === indexFile.id) {
+        this.currentRawContent = driveHtml;
+      }
+
+      const driveBundled = await this.assembleHtmlBundle(driveHtml, driveCss, driveJs);
+      if (driveBundled !== this.bundledHtmlCache[folder.id]) {
+        this.bundledHtmlCache[folder.id] = driveBundled;
+        if (this.activeFolderId === folder.id && this.activeFileId === indexFile.id && (!EditorManager || !EditorManager.isEditing)) {
+          this.renderContentToFrame('index.html', driveBundled, 'viewer-frame');
+        }
+      }
+    } catch (e) {
+      console.warn('Background folder sync skipped:', e);
     }
   },
 
@@ -245,7 +284,15 @@ const TemplateManager = {
     this.currentRawContent = rawText;
 
     if (file.name.toLowerCase() === 'index.html' && this.activeFolderId) {
-      const bundledHtml = await this.bundleFolderAssets(this.activeFolderId, rawText, false);
+      const files = await this.listFolderFiles(this.activeFolderId, false);
+      const cssFile = files.find(function (f) { return f.name.toLowerCase() === 'styles.css'; });
+      const jsFile = files.find(function (f) { return f.name.toLowerCase() === 'main.js'; });
+      const [cssCode, jsCode] = await Promise.all([
+        cssFile ? this.getFileTextCached(cssFile.id, false) : Promise.resolve(''),
+        jsFile ? this.getFileTextCached(jsFile.id, false) : Promise.resolve('')
+      ]);
+      const bundledHtml = await this.assembleHtmlBundle(rawText, cssCode, jsCode);
+      this.bundledHtmlCache[this.activeFolderId] = bundledHtml;
       this.renderContentToFrame(file.name, bundledHtml, 'viewer-frame');
       return;
     }
