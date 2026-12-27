@@ -45,7 +45,7 @@
         <span id="tpl-sync-badge" class="badge b-muted">Cargando CSV...</span>
       </div>
       <p style="color:var(--muted);margin-top:0;">
-        Marca con <strong>Amarillo</strong> los ítems que corresponden al resaltado amarillo del formato oficial. Cada cambio publicado se guarda en formato editable <code>plantillas.csv</code> dentro de <code>ontrack/plantillas</code> en Google Drive.
+        Marca con <strong>Amarillo</strong> los ítems que corresponden al resaltado amarillo del formato oficial (<code>SI</code> / <code>NO</code> en la última columna del CSV). Cada cambio se guarda en <code>ontrack/plantillas/plantillas.csv</code> en Google Drive.
       </p>
 
       <div class="grid" style="margin-bottom:10px;">
@@ -70,10 +70,8 @@
         <button class="btn btn-primary" type="button" onclick="guardarNuevaVersionPlantilla()">Publicar Nueva Versión en Google Drive</button>
         <button class="btn btn-ok" type="button" onclick="agregarSeccionPlantilla()">+ Agregar Sección</button>
         <button class="btn" type="button" onclick="exportarCsvLocal()">Descargar CSV</button>
-        <label class="btn" style="margin:0;cursor:pointer;">
-          Importar CSV
-          <input type="file" accept=".csv,text/csv" onchange="importarCsvLocal(this)" style="display:none;">
-        </label>
+        <button class="btn" type="button" onclick="document.getElementById('csv-file-input').click()">Importar CSV</button>
+        <input type="file" id="csv-file-input" accept=".csv,text/csv,text/plain" onchange="importarCsvLocal(this)" style="display:none;">
       </div>
     </div>
 
@@ -101,6 +99,7 @@
   </main>
 
   <div id="toast"></div>
+  <script src="../js/csv_parser.js"></script>
   <script>
     const LS_TPL = "uvie_tpl_v1";
     const LS_USERS = "uvie_users_v1";
@@ -118,9 +117,7 @@
 
     function getActiveActor() {
       const gUser = window.parent?.currentGoogleUser;
-      if (gUser && gUser.displayName) {
-        return { Nombre: gUser.displayName, Rol: "Admin" };
-      }
+      if (gUser && gUser.displayName) return { Nombre: gUser.displayName, Rol: "Admin" };
       if (inspectores.length > 0) return inspectores[0];
       return { Nombre: "Verificador", Rol: "Admin" };
     }
@@ -139,146 +136,6 @@
         if (m === '"') return "&quot;";
         return "\x27";
       });
-    }
-
-    function csvEscape(val) {
-      const str = String(val ?? "");
-      if (/[",\r\n]/.test(str)) {
-        return '"' + str.replace(/"/g, '""') + '"';
-      }
-      return str;
-    }
-
-    function parseCsvRows(csvText) {
-      const rows = [];
-      let row = [];
-      let field = "";
-      let inQuotes = false;
-
-      for (let i = 0; i < csvText.length; i++) {
-        const ch = csvText[i];
-        const next = csvText[i + 1];
-
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            field += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
-          } else {
-            field += ch;
-          }
-        } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ",") {
-            row.push(field);
-            field = "";
-          } else if (ch === "\r" && next === "\n") {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = "";
-            i++;
-          } else if (ch === "\n" || ch === "\r") {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = "";
-          } else {
-            field += ch;
-          }
-        }
-      }
-      if (field.length > 0 || row.length > 0) {
-        row.push(field);
-        rows.push(row);
-      }
-      return rows.filter(r => r.some(cell => String(cell).trim() !== ""));
-    }
-
-    function csvToSecciones(csvText) {
-      const rows = parseCsvRows(csvText);
-      if (rows.length <= 1) return [];
-
-      const secMap = new Map();
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        const secId = (r[0] || "").trim();
-        const secTitulo = (r[1] || "").trim();
-        const codigo = (r[2] || "").trim();
-        const ref = (r[3] || "").trim();
-        const desc = (r[4] || "").trim();
-        const amarilloRaw = (r[5] || "NO").trim().toUpperCase();
-        const amarillo = amarilloRaw === "SI" || amarilloRaw === "SÍ" || amarilloRaw === "TRUE" || amarilloRaw === "1";
-
-        if (!secId && !codigo) continue;
-        const key = secId || secTitulo;
-        if (!secMap.has(key)) {
-          secMap.set(key, { id: secId || String(secMap.size + 2), titulo: secTitulo || `${secId}. Sección`, items: [] });
-        }
-        if (codigo || desc) {
-          secMap.get(key).items.push({ codigo, ref, desc, amarillo });
-        }
-      }
-      return Array.from(secMap.values());
-    }
-
-    function seccionesToCsv(secciones) {
-      const lines = ["seccion_id,seccion_titulo,codigo,referencia,descripcion,amarillo"];
-      (secciones || []).forEach(sec => {
-        if (!sec.items || sec.items.length === 0) {
-          lines.push([csvEscape(sec.id), csvEscape(sec.titulo), "", "", "", "NO"].join(","));
-          return;
-        }
-        sec.items.forEach(it => {
-          lines.push([
-            csvEscape(sec.id),
-            csvEscape(sec.titulo),
-            csvEscape(it.codigo),
-            csvEscape(it.ref),
-            csvEscape(it.desc),
-            it.amarillo ? "SI" : "NO"
-          ].join(","));
-        });
-      });
-      return lines.join("\n");
-    }
-
-    function versionesToCsv(versList) {
-      const lines = ["ID_Version,Fecha,Documento,Version_Anterior,Version_Nueva,Autor,Motivo_Cambio"];
-      (versList || []).forEach(v => {
-        lines.push([
-          csvEscape(v.ID_Version),
-          csvEscape(v.Fecha),
-          csvEscape(v.Documento),
-          csvEscape(v.Version_Anterior),
-          csvEscape(v.Version_Nueva),
-          csvEscape(v.Autor),
-          csvEscape(v.Motivo_Cambio)
-        ].join(","));
-      });
-      return lines.join("\n");
-    }
-
-    function csvToVersiones(csvText) {
-      const rows = parseCsvRows(csvText);
-      if (rows.length <= 1) return [];
-      const list = [];
-      for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        if (!r[0]) continue;
-        list.push({
-          ID_Version: r[0] || "",
-          Fecha: r[1] || "",
-          Documento: r[2] || "",
-          Version_Anterior: r[3] || "",
-          Version_Nueva: r[4] || "",
-          Autor: r[5] || "",
-          Motivo_Cambio: r[6] || ""
-        });
-      }
-      return list;
     }
 
     function renderEditorPlantilla() {
@@ -301,7 +158,7 @@
                 <input type="text" value="${esc(it.codigo)}" style="width:65px;font-weight:700;" oninput="template.secciones[${sIdx}].items[${iIdx}].codigo=this.value">
                 <input type="text" value="${esc(it.ref)}" style="width:180px;" oninput="template.secciones[${sIdx}].items[${iIdx}].ref=this.value">
                 <input type="text" value="${esc(it.desc)}" style="flex:1 1 260px;" oninput="template.secciones[${sIdx}].items[${iIdx}].desc=this.value">
-                <button class="btn btn-sm ${it.amarillo?'btn-warn':''}" type="button" onclick="toggleAmarillo(${sIdx},${iIdx})">${it.amarillo?'Amarillo: SÍ':'Amarillo: NO'}</button>
+                <button class="btn btn-sm ${it.amarillo?'btn-warn':''}" type="button" onclick="toggleAmarillo(${sIdx},${iIdx})">${it.amarillo?'Amarillo: SI':'Amarillo: NO'}</button>
                 <button class="btn btn-sm btn-bad" type="button" onclick="eliminarItemPlantilla(${sIdx},${iIdx})">X</button>
               </div>
             `).join("")}
@@ -346,7 +203,7 @@
       if (!template.secciones || template.secciones.length === 0) {
         return toast("No hay ítems cargados para exportar.");
       }
-      const csv = seccionesToCsv(template.secciones);
+      const csv = CsvParser.fromSecciones(template.secciones);
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -360,21 +217,6 @@
         URL.revokeObjectURL(url);
       }, 200);
       toast("Descargando plantillas.csv...");
-    }
-
-    function importarCsvLocal(input) {
-      if (!input.files || !input.files[0]) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const parsed = csvToSecciones(reader.result || "");
-        if (!parsed.length) return toast("El archivo CSV no contiene ítems válidos.");
-        template.secciones = parsed;
-        localStorage.setItem(LS_TPL, JSON.stringify(template));
-        renderEditorPlantilla();
-        toast(`CSV importado (${parsed.length} secciones). Publica para guardar en Drive.`);
-      };
-      reader.readAsText(input.files[0], "UTF-8");
-      input.value = "";
     }
 
     async function getOrCreatePlantillasFolder() {
@@ -404,6 +246,50 @@
       }
     }
 
+    function importarCsvLocal(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const reader = new FileReader();
+
+      reader.onload = async () => {
+        try {
+          const parsed = CsvParser.toSecciones(reader.result || "");
+          if (!parsed.length) {
+            toast("No se encontraron ítems válidos en el CSV.");
+            return;
+          }
+
+          template.secciones = parsed;
+          localStorage.setItem(LS_TPL, JSON.stringify(template));
+          renderEditorPlantilla();
+
+          const totalItems = parsed.reduce((acc, s) => acc + (s.items ? s.items.length : 0), 0);
+          toast(`CSV cargado (${parsed.length} secciones, ${totalItems} ítems). Guardando en Drive...`);
+
+          const bridge = window.parent?.UvieDrive;
+          if (bridge) {
+            const folder = await getOrCreatePlantillasFolder();
+            const normalizedCsv = CsvParser.fromSecciones(template.secciones);
+            await writeTextFileToDrive(folder.id, "plantillas.csv", "text/csv", normalizedCsv);
+
+            const actor = getActiveActor();
+            await bridge.logAudit(actor.Nombre, actor.Rol, "IMPORTAR_CSV", "plantillas.csv", `Importadas ${parsed.length} secciones (${totalItems} ítems)`);
+
+            const badge = document.getElementById("tpl-sync-badge");
+            badge.textContent = "Drive CSV OK ✓";
+            badge.className = "badge b-ok";
+            toast(`CSV importado y guardado en Google Drive (${totalItems} ítems) ✓`);
+          }
+        } catch (err) {
+          toast("CSV cargado localmente; error al subir a Drive: " + err.message, 4500);
+        } finally {
+          input.value = "";
+        }
+      };
+
+      reader.readAsText(file, "UTF-8");
+    }
+
     async function guardarNuevaVersionPlantilla() {
       const motivo = document.getElementById("ver-motivo").value.trim();
       if (!motivo) return toast("Escribe el motivo del cambio para el registro de versiones.");
@@ -417,7 +303,7 @@
 
       const vNue = doc === "DI-PP-15-R02" ? template.versiones.R02 : (doc === "DI-PP-15-R03" ? template.versiones.R03 : template.versiones.R01);
 
-      const newRev = {
+      versiones.push({
         ID_Version: "REV-" + Date.now(),
         Fecha: new Date().toLocaleDateString("es-CR"),
         Documento: doc,
@@ -425,8 +311,7 @@
         Version_Nueva: vNue,
         Autor: actor.Nombre,
         Motivo_Cambio: motivo
-      };
-      versiones.push(newRev);
+      });
       localStorage.setItem(LS_TPL, JSON.stringify(template));
       localStorage.setItem(LS_VERS, JSON.stringify(versiones));
 
@@ -440,12 +325,9 @@
       try {
         toast("Publicando plantillas.csv en Google Drive...");
         const folder = await getOrCreatePlantillasFolder();
-        const csvContent = seccionesToCsv(template.secciones);
-        const versCsvContent = versionesToCsv(versiones);
-
         await Promise.all([
-          writeTextFileToDrive(folder.id, "plantillas.csv", "text/csv", csvContent),
-          writeTextFileToDrive(folder.id, "versiones.csv", "text/csv", versCsvContent),
+          writeTextFileToDrive(folder.id, "plantillas.csv", "text/csv", CsvParser.fromSecciones(template.secciones)),
+          writeTextFileToDrive(folder.id, "versiones.csv", "text/csv", CsvParser.fromVersiones(versiones)),
           writeTextFileToDrive(folder.id, "versiones-meta.json", "application/json", JSON.stringify(template.versiones))
         ]);
 
@@ -461,74 +343,39 @@
       }
     }
 
-    async function fetchLocalSeedCsv() {
-      const res = await fetch(LOCAL_CSV_PATH);
-      if (!res.ok) throw new Error("No se encontró pages/plantillas.csv local");
-      return await res.text();
-    }
-
     (async function initPlantillas() {
       renderEditorPlantilla();
       const badge = document.getElementById("tpl-sync-badge");
       const api = window.parent?.DriveAPI;
       const bridge = window.parent?.UvieDrive;
 
-      if (!api || !bridge) {
-        if (!template.secciones.length) {
-          try {
-            const localCsv = await fetchLocalSeedCsv();
-            template.secciones = csvToSecciones(localCsv);
-            localStorage.setItem(LS_TPL, JSON.stringify(template));
-            renderEditorPlantilla();
-          } catch (e) { /* ignore */ }
+      template = await CsvParser.loadTemplateFromDriveOrLocal(template, LOCAL_CSV_PATH);
+      localStorage.setItem(LS_TPL, JSON.stringify(template));
+
+      if (api && bridge) {
+        try {
+          const folder = await getOrCreatePlantillasFolder();
+          if (folder) {
+            const remoteCsvFile = await bridge.findFileInFolder(folder.id, "plantillas.csv");
+            if (!remoteCsvFile && template.secciones.length > 0) {
+              await api.createFile(folder.id, "plantillas.csv", "text/csv", CsvParser.fromSecciones(template.secciones));
+            }
+            const remoteVersFile = await bridge.findFileInFolder(folder.id, "versiones.csv");
+            if (remoteVersFile) {
+              versiones = CsvParser.toVersiones(await api.getFileText(remoteVersFile.id));
+              localStorage.setItem(LS_VERS, JSON.stringify(versiones));
+            }
+          }
+          badge.textContent = "Drive CSV OK ✓";
+          badge.className = "badge b-ok";
+        } catch (e) {
+          badge.textContent = "Offline / Local";
         }
+      } else {
         badge.textContent = "Modo Local";
-        return;
       }
 
-      try {
-        const folder = await getOrCreatePlantillasFolder();
-        const remoteCsvFile = await bridge.findFileInFolder(folder.id, "plantillas.csv");
-
-        if (remoteCsvFile) {
-          const csvText = await api.getFileText(remoteCsvFile.id);
-          const parsedSecciones = csvToSecciones(csvText);
-          if (parsedSecciones.length > 0) {
-            template.secciones = parsedSecciones;
-          }
-        } else {
-          // Seed plantillas.csv in Google Drive from local pages/plantillas.csv
-          const seedCsv = template.secciones.length > 0
-            ? seccionesToCsv(template.secciones)
-            : await fetchLocalSeedCsv();
-          template.secciones = csvToSecciones(seedCsv);
-          await api.createFile(folder.id, "plantillas.csv", "text/csv", seedCsv);
-        }
-
-        const remoteVersFile = await bridge.findFileInFolder(folder.id, "versiones.csv");
-        if (remoteVersFile) {
-          const versCsvText = await api.getFileText(remoteVersFile.id);
-          versiones = csvToVersiones(versCsvText);
-        }
-
-        const remoteMetaFile = await bridge.findFileInFolder(folder.id, "versiones-meta.json");
-        if (remoteMetaFile) {
-          const metaText = await api.getFileText(remoteMetaFile.id);
-          const meta = JSON.parse(metaText);
-          if (meta && typeof meta === "object") {
-            template.versiones = Object.assign({}, template.versiones, meta);
-          }
-        }
-
-        localStorage.setItem(LS_TPL, JSON.stringify(template));
-        localStorage.setItem(LS_VERS, JSON.stringify(versiones));
-        renderEditorPlantilla();
-        badge.textContent = "Drive CSV OK ✓";
-        badge.className = "badge b-ok";
-      } catch (e) {
-        console.warn("Error inicializando plantillas desde Drive:", e);
-        badge.textContent = "Offline / Local";
-      }
+      renderEditorPlantilla();
     })();
   </script>
 </body>
