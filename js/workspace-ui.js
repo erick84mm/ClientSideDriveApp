@@ -69,7 +69,12 @@ const DriveManager = {
   },
 
   async switchTab(tabId) {
-    const tab = NAV_TABS.find(t => t.id === tabId) || NAV_TABS[0];
+    const normalized = String(tabId || '').toLowerCase();
+    const tab = NAV_TABS.find(t =>
+      t.id === normalized ||
+      t.path.toLowerCase().includes(normalized)
+    ) || NAV_TABS[0];
+
     this.activeTabId = tab.id;
 
     document.querySelectorAll('.uvie-tab-btn').forEach(btn => {
@@ -90,9 +95,24 @@ const DriveManager = {
     const name = typeof folderOrName === 'string' ? folderOrName : (folderOrName?.name || '');
     if (name.toLowerCase().includes('inspeccion')) {
       this.switchTab('inspeccion');
+    } else if (name.toLowerCase().includes('plantilla')) {
+      this.switchTab('plantillas');
+    } else if (name.toLowerCase().includes('bitacora')) {
+      this.switchTab('bitacora');
+    } else if (name.toLowerCase().includes('config')) {
+      this.switchTab('configuracion');
     } else {
       this.switchTab('expedientes');
     }
   }
 };
+
+// Listen for navigation requests sent from inside iframe templates
+window.addEventListener('message', function (event) {
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  if (data.type === 'NAVIGATE_TAB' && data.tabId) {
+    DriveManager.switchTab(data.tabId);
+  }
+});
 
