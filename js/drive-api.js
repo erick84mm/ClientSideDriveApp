@@ -52,7 +52,7 @@ const DriveAPI = {
   },
 
   async findFolder(name, parentId) {
-    const safeName = String(name).replace(/'/g, "\\'");
+    const safeName = String(name || '').replace(/'/g, "\\'");
     const parentClause = parentId ? "'" + parentId + "' in parents" : "'root' in parents";
     const query =
       "name = '" + safeName + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and " +
@@ -87,7 +87,7 @@ const DriveAPI = {
   },
 
   async createFolder(name, description, parentId) {
-    const metadata = { name: name, description: description || '', mimeType: 'application/vnd.google-apps.folder' };
+    const metadata = { name: name, description: description, mimeType: 'application/vnd.google-apps.folder' };
     if (parentId) {
       metadata.parents = [parentId];
     }
@@ -112,7 +112,8 @@ const DriveAPI = {
     const metadata = { name: fileName, mimeType: mimeType, parents: [folderId] };
     const form = new FormData();
     form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-    form.append('file', content instanceof Blob ? content : new Blob([content], { type: mimeType }));
+    const fileBlob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+    form.append('file', fileBlob);
     const res = await driveFetch(UPLOAD_API, { method: 'POST', body: form });
     return await res.json();
   },
@@ -182,167 +183,130 @@ window.UvieDrive = {
     }
   },
 
-  sanitizeCaseFolderName(insp) {
-    const raw = (insp.general && insp.general.consecutivo ? insp.general.consecutivo : '').trim();
-    const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
-    if (cleaned && cleaned !== 'UVIE-OI-059' && cleaned !== 'UVIE_OI_059') {
-      return cleaned;
-    }
-    return String(insp.id || ('INSP_' + Date.now())).replace(/[^a-zA-Z0-9_-]/g, '_');
-  },
-
-  async ensureCaseFolders(insp) {
+  async ensureDossierFolders(folderLabel, existingDossierFolderId, existingImagesFolderId) {
     const expRootId = this.getTargetFolderId('Expedientes');
-    if (!expRootId) throw new Error('Carpeta Expedientes no encontrada en Drive.');
+    if (!expRootId) throw new Error('Carpeta Expedientes no conectada en Drive.');
 
-    const desiredName = this.sanitizeCaseFolderName(insp);
-    let caseFolder = null;
+    const cleanFolderName = String(folderLabel || ('UVIE_OI059_' + Date.now()))
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\s+/g, '_')
+      .trim() || ('UVIE_OI059_' + Date.now());
 
-    if (insp.driveFolderId) {
-      caseFolder = { id: insp.driveFolderId, name: insp.driveFolderName || desiredName };
-      if (insp.driveFolderName && insp.driveFolderName !== desiredName) {
-        try {
-          await DriveAPI.renameFolder(insp.driveFolderId, desiredName);
-          caseFolder.name = desiredName;
-        } catch (e) { /* keep existing folder name if rename skipped */ }
-      }
-    } else {
-      caseFolder = await DriveAPI.findFolder(desiredName, expRootId);
-      if (!caseFolder) {
-        caseFolder = await DriveAPI.createFolder(desiredName, 'Expediente UVIE OI-059: ' + desiredName, expRootId);
+    let dossierFolderId = existingDossierFolderId || '';
+    if (dossierFolderId) {
+      try {
+        await DriveAPI.renameFolder(dossierFolderId, cleanFolderName);
+      } catch (e) {
+        dossierFolderId = '';
       }
     }
 
-    let imagesFolder = null;
-    if (insp.driveImagesFolderId) {
-      imagesFolder = { id: insp.driveImagesFolderId, name: 'images' };
-    } else {
-      imagesFolder = await DriveAPI.findFolder('images', caseFolder.id);
-      if (!imagesFolder) {
-        imagesFolder = await DriveAPI.createFolder('images', 'Evidencias fotográficas del expediente', caseFolder.id);
+    if (!dossierFolderId) {
+      let folder = await DriveAPI.findFolder(cleanFolderName, expRootId);
+      if (!folder) {
+        folder = await DriveAPI.createFolder(cleanFolderName, 'Expediente UVIE OI-059', expRootId);
       }
+      dossierFolderId = folder.id;
     }
 
-    insp.driveFolderId = caseFolder.id;
-    insp.driveFolderName = caseFolder.name;
-    insp.driveImagesFolderId = imagesFolder.id;
-    return { caseFolderId: caseFolder.id, imagesFolderId: imagesFolder.id, caseFolderName: caseFolder.name };
-  },
-
-  async saveInspectionBundle(insp, getBlobFn, onProgress) {
-    const folders = await this.ensureCaseFolders(insp);
-
-    // Collect only unsynced image evidences
-    const pendingUploads = [];
-    const items = insp.items || {};
-    Object.keys(items).forEach(codigo => {
-      const evList = items[codigo]?.evidencias || [];
-      evList.forEach((ev, idx) => {
-        if ((ev.blobKey || ev.dataUrl) && !ev.driveSaved) {
-          pendingUploads.push({ codigo, idx, ev });
-        }
-      });
-    });
-
-    for (let i = 0; i < pendingUploads.length; i++) {
-      const { codigo, idx, ev } = pendingUploads[i];
-      if (typeof onProgress === 'function') {
-        onProgress(`Subiendo foto ${i + 1} de ${pendingUploads.length} (ítem ${codigo})...`);
+    let imagesFolderId = existingImagesFolderId || '';
+    if (!imagesFolderId) {
+      let imgFolder = await DriveAPI.findFolder('images', dossierFolderId);
+      if (!imgFolder) {
+        imgFolder = await DriveAPI.createFolder('images', 'Evidencias fotográficas del expediente', dossierFolderId);
       }
-
-      let blob = null;
-      if (ev.blobKey && typeof getBlobFn === 'function') {
-        blob = await getBlobFn(ev.blobKey);
-      }
-      if (!blob && ev.dataUrl) {
-        const resp = await fetch(ev.dataUrl);
-        blob = await resp.blob();
-      }
-
-      if (blob) {
-        const safeCode = String(codigo).replace(/[^a-zA-Z0-9_-]/g, '_');
-        const fileName = ev.fileName || `${safeCode}_${Date.now()}_${String(idx + 1).padStart(2, '0')}.jpg`;
-        const uploaded = await DriveAPI.createFile(folders.imagesFolderId, fileName, blob.type || 'image/jpeg', blob);
-        ev.fileName = fileName;
-        ev.driveFileId = uploaded.id;
-        ev.driveSaved = true;
-        delete ev.dataUrl;
-      }
+      imagesFolderId = imgFolder.id;
     }
 
-    if (typeof onProgress === 'function') {
-      onProgress('Guardando expediente.json en Google Drive...');
-    }
-
-    // Build clean JSON payload (strip any transient objectUrls or inline Base64)
-    const cleanPayload = structuredClone(insp);
-    cleanPayload.pendienteSync = false;
-    Object.keys(cleanPayload.items || {}).forEach(codigo => {
-      (cleanPayload.items[codigo]?.evidencias || []).forEach(ev => {
-        delete ev.objectUrl;
-        if (ev.driveSaved) delete ev.dataUrl;
-      });
-    });
-
-    const jsonStr = JSON.stringify(cleanPayload, null, 2);
-    if (insp.driveFileId) {
-      await DriveAPI.updateFile(insp.driveFileId, 'application/json', jsonStr);
-    } else {
-      const existingJson = await this.findFileInFolder(folders.caseFolderId, 'expediente.json');
-      if (existingJson) {
-        await DriveAPI.updateFile(existingJson.id, 'application/json', jsonStr);
-        insp.driveFileId = existingJson.id;
-      } else {
-        const createdJson = await DriveAPI.createFile(folders.caseFolderId, 'expediente.json', 'application/json', jsonStr);
-        insp.driveFileId = createdJson.id;
-      }
-    }
-
-    insp.pendienteSync = false;
     return {
-      driveFileId: insp.driveFileId,
-      driveFolderId: folders.caseFolderId,
-      driveImagesFolderId: folders.imagesFolderId
+      dossierFolderId: dossierFolderId,
+      imagesFolderId: imagesFolderId,
+      folderName: cleanFolderName
     };
   },
 
-  async readDossierById(driveFileId) {
-    if (!driveFileId) return null;
-    const res = await driveFetch(FILES_API + '/' + driveFileId + '?alt=media');
-    const obj = await res.json();
-    if (obj && typeof obj === 'object') {
-      obj.driveFileId = driveFileId;
+  async uploadImageBlob(imagesFolderId, fileName, blob, existingFileId) {
+    if (!imagesFolderId) throw new Error('Carpeta images no disponible.');
+    if (existingFileId) {
+      await DriveAPI.updateFile(existingFileId, 'image/jpeg', blob);
+      return existingFileId;
     }
+    const existing = await this.findFileInFolder(imagesFolderId, fileName);
+    if (existing) {
+      await DriveAPI.updateFile(existing.id, 'image/jpeg', blob);
+      return existing.id;
+    }
+    const created = await DriveAPI.createFile(imagesFolderId, fileName, 'image/jpeg', blob);
+    return created.id;
+  },
+
+  async downloadImageBlob(fileId) {
+    if (!fileId) return null;
+    return await DriveAPI.getFileBlob(fileId);
+  },
+
+  async saveDossierInFolder(dossierFolderId, dossierObj) {
+    if (!dossierFolderId) throw new Error('Carpeta del expediente no disponible.');
+    const jsonStr = JSON.stringify(dossierObj, null, 2);
+    const existing = await this.findFileInFolder(dossierFolderId, 'expediente.json');
+    if (existing) {
+      await DriveAPI.updateFile(existing.id, 'application/json', jsonStr);
+      return existing.id;
+    }
+    const created = await DriveAPI.createFile(dossierFolderId, 'expediente.json', 'application/json', jsonStr);
+    return created.id;
+  },
+
+  async readDossierFromFolder(folderOrFileId) {
+    if (!folderOrFileId) return null;
+    const metaRes = await driveFetch(FILES_API + '/' + folderOrFileId + '?fields=id,name,mimeType');
+    const meta = await metaRes.json();
+
+    if (meta.mimeType === 'application/vnd.google-apps.folder') {
+      const jsonFile = await this.findFileInFolder(meta.id, 'expediente.json');
+      if (!jsonFile) return null;
+      const r = await driveFetch(FILES_API + '/' + jsonFile.id + '?alt=media');
+      const obj = await r.json();
+      const imgFolder = await DriveAPI.findFolder('images', meta.id);
+      obj.driveFolderId = meta.id;
+      obj.driveImagesFolderId = imgFolder ? imgFolder.id : (obj.driveImagesFolderId || '');
+      obj.driveFileId = jsonFile.id;
+      return obj;
+    }
+
+    const r = await driveFetch(FILES_API + '/' + folderOrFileId + '?alt=media');
+    const obj = await r.json();
+    obj.driveFileId = folderOrFileId;
     return obj;
   },
 
-  async listDossiers() {
-    const expFolderId = this.getTargetFolderId('Expedientes');
-    if (!expFolderId) return [];
+  async readDossierById(driveId) {
+    return await this.readDossierFromFolder(driveId);
+  },
 
-    // 1. Read new folder-per-inspection structure: Expedientes/<CaseFolder>/expediente.json
-    const subfolders = await DriveAPI.listSubfolders(expFolderId);
-    const folderDossiers = await Promise.all(subfolders.map(async function (sub) {
+  async listDossiers() {
+    const folderId = this.getTargetFolderId('Expedientes');
+    if (!folderId) return [];
+
+    const [subfolders, legacyJsonFiles] = await Promise.all([
+      DriveAPI.listSubfolders(folderId),
+      (async () => {
+        const q = "'" + folderId + "' in parents and name contains '.json' and trashed = false";
+        const r = await driveFetch(FILES_API + '?q=' + encodeURIComponent(q) + '&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc');
+        const d = await r.json();
+        return Array.isArray(d.files) ? d.files : [];
+      })()
+    ]);
+
+    const fromFolders = await Promise.all(subfolders.map(async (sf) => {
       try {
-        const jsonFile = await window.UvieDrive.findFileInFolder(sub.id, 'expediente.json');
-        if (!jsonFile) return null;
-        const r = await driveFetch(FILES_API + '/' + jsonFile.id + '?alt=media');
-        const obj = await r.json();
-        obj.driveFileId = jsonFile.id;
-        obj.driveFolderId = sub.id;
-        obj.driveFolderName = sub.name;
-        return obj;
+        return await this.readDossierFromFolder(sf.id);
       } catch (e) {
         return null;
       }
     }));
 
-    // 2. Also include any legacy flat .json files directly inside Expedientes/
-    const query = "'" + expFolderId + "' in parents and name contains '.json' and trashed = false";
-    const res = await driveFetch(FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc');
-    const data = await res.json();
-    const legacyFiles = Array.isArray(data.files) ? data.files : [];
-    const legacyDossiers = await Promise.all(legacyFiles.map(async function (f) {
+    const fromLegacy = await Promise.all(legacyJsonFiles.map(async (f) => {
       try {
         const r = await driveFetch(FILES_API + '/' + f.id + '?alt=media');
         const obj = await r.json();
@@ -353,7 +317,7 @@ window.UvieDrive = {
       }
     }));
 
-    return [...folderDossiers, ...legacyDossiers].filter(Boolean);
+    return [...fromFolders, ...fromLegacy].filter(Boolean);
   },
 
   async logAudit(usuario, rol, accion, objetivoId, detalle) {
