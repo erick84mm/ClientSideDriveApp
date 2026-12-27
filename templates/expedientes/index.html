@@ -107,8 +107,31 @@
       el.textContent = msg; el.style.display = "block";
       clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
     }
-    function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, function (m) {
+        if (m === "&") return "&amp;";
+        if (m === "<") return "&lt;";
+        if (m === ">") return "&gt;";
+        if (m === '"') return "&quot;";
+        return "\x27";
+      });
+    }
+
     function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : iso; }
+
+    function navigateToModule(tabId) {
+      const dm = window.parent && window.parent !== window ? window.parent.DriveManager : null;
+      if (dm && typeof dm.switchTab === "function") {
+        dm.switchTab(tabId);
+        return;
+      }
+      if (dm && typeof dm.openWorkspaceFolder === "function") {
+        dm.openWorkspaceFolder(tabId);
+        return;
+      }
+      window.location.href = `../${tabId}/index.html`;
+    }
 
     function openDB() {
       return new Promise((resolve, reject) => {
@@ -121,6 +144,7 @@
         req.onerror = () => reject(req.error);
       });
     }
+
     async function idbGetAll() {
       const db = await openDB();
       return new Promise((res, rej) => {
@@ -152,8 +176,8 @@
       });
       state.localInspecciones.forEach(l => {
         map.set(String(l.id), {
-          id: String(l.id), consecutivo: l.general.consecutivo, fecha: l.general.fechaVerificacion,
-          establecimiento: l.general.nombreEstablecimiento, inspectorId: l.inspector.id, inspectorNombre: l.inspector.nombre,
+          id: String(l.id), consecutivo: l.general?.consecutivo, fecha: l.general?.fechaVerificacion,
+          establecimiento: l.general?.nombreEstablecimiento, inspectorId: l.inspector?.id, inspectorNombre: l.inspector?.nombre,
           resultado: l.resultado || "Pendiente", estado: l.estado || "Borrador", driveFileId: l.driveFileId || "", pendienteSync: !!l.pendienteSync
         });
       });
@@ -179,7 +203,7 @@
           <td>${esc(r.inspectorNombre)}</td>
           <td><span class="badge ${resCls}">${esc(r.resultado)}</span></td>
           <td>${esc(r.estado)} ${syncBadge}</td>
-          <td><button class="btn btn-sm btn-primary" onclick="abrirInspeccion('${esc(r.id)}','${esc(r.driveFileId)}')">Abrir</button></td>
+          <td><button class="btn btn-sm btn-primary" type="button" onclick="abrirInspeccion('${esc(r.id)}','${esc(r.driveFileId)}')">Abrir</button></td>
         </tr>`;
       }).join("");
     }
@@ -187,17 +211,13 @@
     function irANuevaVerificacion() {
       localStorage.removeItem("uvie_open_insp_id");
       localStorage.removeItem("uvie_open_insp_drive");
-      const folders = window.parent?.workspaceFolders || [];
-      const target = folders.find(f => f.name === "Inspeccion-Activa");
-      if (target) window.parent.DriveManager.openWorkspaceFolder(target, null);
+      navigateToModule("inspeccion");
     }
 
     function abrirInspeccion(id, driveFileId) {
       localStorage.setItem("uvie_open_insp_id", id);
       localStorage.setItem("uvie_open_insp_drive", driveFileId || "");
-      const folders = window.parent?.workspaceFolders || [];
-      const target = folders.find(f => f.name === "Inspeccion-Activa");
-      if (target) window.parent.DriveManager.openWorkspaceFolder(target, null);
+      navigateToModule("inspeccion");
     }
 
     async function actualizarListaDrive(silent = false) {

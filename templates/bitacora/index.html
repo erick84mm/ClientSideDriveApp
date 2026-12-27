@@ -102,12 +102,27 @@
     let inspectores = JSON.parse(localStorage.getItem(LS_USERS) || "null") || structuredClone(DEFAULT_INSPECTORES);
     let currentUser = inspectores[0] || DEFAULT_INSPECTORES[0];
 
+    function getActiveActorName() {
+      const googleUser = window.parent?.currentGoogleUser;
+      if (googleUser && googleUser.displayName) return googleUser.displayName;
+      return currentUser.Nombre;
+    }
+
     function toast(msg, ms = 3200) {
       const el = document.getElementById("toast");
       el.textContent = msg; el.style.display = "block";
       clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
     }
-    function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, function (m) {
+        if (m === "&") return "&amp;";
+        if (m === "<") return "&lt;";
+        if (m === ">") return "&gt;";
+        if (m === '"') return "&quot;";
+        return "\x27";
+      });
+    }
 
     function renderInspectores() {
       document.getElementById("tbody-inspectores").innerHTML = inspectores.map(u => `
@@ -147,7 +162,7 @@
       try {
         toast("Guardando inspector en Google Drive...");
         await bridge.writeJsonFile("Bitacora-Inspectores", "inspectores.json", inspectores);
-        await bridge.logAudit(currentUser.Nombre, currentUser.Rol, "GUARDAR_INSPECTOR", u.Inspector_ID, u.Nombre + " (" + u.Rol + ")");
+        await bridge.logAudit(getActiveActorName(), currentUser.Rol, "GUARDAR_INSPECTOR", u.Inspector_ID, u.Nombre + " (" + u.Rol + ")");
         await cargarBitacoraDrive();
         toast("Inspector guardado en Google Drive ✓");
       } catch (e) {
