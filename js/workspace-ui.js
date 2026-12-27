@@ -1,9 +1,9 @@
 const NAV_TABS = [
-  { id: 'expedientes', label: 'Expedientes', path: 'templates/expedientes/index.html' },
-  { id: 'inspeccion', label: 'Inspección Activa', path: 'templates/inspeccion/index.html' },
-  { id: 'plantillas', label: 'Plantilla y Versiones', path: 'templates/plantillas/index.html' },
-  { id: 'bitacora', label: 'Bitácora e Inspectores', path: 'templates/bitacora/index.html' },
-  { id: 'configuracion', label: 'Configuración y Logos', path: 'templates/configuracion/index.html' }
+  { id: 'expedientes', label: 'Expedientes', path: 'pages/expedientes.html' },
+  { id: 'inspeccion', label: 'Inspección Activa', path: 'pages/inspeccion.html' },
+  { id: 'plantillas', label: 'Plantilla y Versiones', path: 'pages/plantillas.html' },
+  { id: 'bitacora', label: 'Bitácora e Inspectores', path: 'pages/bitacora.html' },
+  { id: 'configuracion', label: 'Configuración y Logos', path: 'pages/configuracion.html' }
 ];
 
 let workspaceFolders = [];
@@ -11,7 +11,6 @@ let workspaceFolders = [];
 const DriveManager = {
   rootFolderId: null,
   activeTabId: 'expedientes',
-  templateCache: {},
 
   async initWorkspace() {
     const statusEl = document.getElementById('status');
@@ -24,7 +23,6 @@ const DriveManager = {
       }
       this.rootFolderId = rootFolder.id;
 
-      // Ensure only the Expedientes data folder exists inside ontrack
       let expFolder = await DriveAPI.findFolder('Expedientes', rootFolder.id);
       if (!expFolder) {
         expFolder = await DriveAPI.createFolder('Expedientes', 'Expedientes de verificación eléctrica (.json)', rootFolder.id);
@@ -32,26 +30,14 @@ const DriveManager = {
       workspaceFolders = [rootFolder, expFolder];
 
       this.renderTopNavTabs();
+      this.bindViewerFrameSync();
       document.body.classList.add('has-folders', 'workspace-active');
 
-      // Open default tab immediately
-      await this.switchTab('expedientes');
-
-      // Pre-warm remaining tabs in background
-      Promise.allSettled(NAV_TABS.map(t => this.fetchTabHtml(t.path)));
+      this.switchTab('expedientes');
     } catch (err) {
       if (statusEl) statusEl.textContent = 'Error: ' + err.message;
       console.error(err);
     }
-  },
-
-  async fetchTabHtml(path) {
-    if (this.templateCache[path]) return this.templateCache[path];
-    const res = await fetch(path);
-    if (!res.ok) throw new Error('No se pudo cargar ' + path);
-    const html = await res.text();
-    this.templateCache[path] = html;
-    return html;
   },
 
   renderTopNavTabs() {
@@ -68,51 +54,63 @@ const DriveManager = {
     });
   },
 
-  async switchTab(tabId) {
-    const normalized = String(tabId || '').toLowerCase();
+  setActiveTabHighlight(tabId) {
+    this.activeTabId = tabId;
+    document.querySelectorAll('.uvie-tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tabId);
+    });
+  },
+
+  bindViewerFrameSync() {
+    const viewerFrame = document.getElementById('viewer-frame');
+    if (!viewerFrame || viewerFrame.dataset.syncBound) return;
+    viewerFrame.dataset.syncBound = 'true';
+
+    viewerFrame.addEventListener('load', () => {
+      try {
+        const href = viewerFrame.contentWindow?.location?.href || '';
+        const matched = NAV_TABS.find(t => href.includes(t.path) || href.endsWith('/' + t.id + '.html'));
+        if (matched) {
+          this.setActiveTabHighlight(matched.id);
+        }
+        if (window.VerifyLang && viewerFrame.contentWindow) {
+          viewerFrame.contentWindow.postMessage({ type: 'SET_LANG', lang: window.VerifyLang.current() }, '*');
+        }
+      } catch (e) {
+        // Ignore cross-origin checks if any
+      }
+    });
+  },
+
+  switchTab(tabIdOrPath) {
+    const normalized = String(tabIdOrPath || '').toLowerCase();
     const tab = NAV_TABS.find(t =>
       t.id === normalized ||
-      t.path.toLowerCase().includes(normalized)
+      t.path.toLowerCase() === normalized ||
+      normalized.includes(t.id)
     ) || NAV_TABS[0];
 
-    this.activeTabId = tab.id;
-
-    document.querySelectorAll('.uvie-tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === tab.id);
-    });
+    this.setActiveTabHighlight(tab.id);
 
     const viewerFrame = document.getElementById('viewer-frame');
     if (!viewerFrame) return;
 
-    const html = await this.fetchTabHtml(tab.path);
     viewerFrame.style.display = 'block';
     viewerFrame.removeAttribute('srcdoc');
-    viewerFrame.srcdoc = html;
+    viewerFrame.src = tab.path;
   },
 
-  // Compatibility bridge for Expedientes -> Inspeccion-Activa navigation
   openWorkspaceFolder(folderOrName) {
     const name = typeof folderOrName === 'string' ? folderOrName : (folderOrName?.name || '');
-    if (name.toLowerCase().includes('inspeccion')) {
-      this.switchTab('inspeccion');
-    } else if (name.toLowerCase().includes('plantilla')) {
-      this.switchTab('plantillas');
-    } else if (name.toLowerCase().includes('bitacora')) {
-      this.switchTab('bitacora');
-    } else if (name.toLowerCase().includes('config')) {
-      this.switchTab('configuracion');
-    } else {
-      this.switchTab('expedientes');
-    }
+    this.switchTab(name || 'expedientes');
   }
 };
 
-// Listen for navigation requests sent from inside iframe templates
 window.addEventListener('message', function (event) {
   const data = event.data;
   if (!data || typeof data !== 'object') return;
-  if (data.type === 'NAVIGATE_TAB' && data.tabId) {
-    DriveManager.switchTab(data.tabId);
+  if (data.type === 'NAVIGATE_PAGE' && data.page) {
+    DriveManager.switchTab(data.page);
   }
 });
 
