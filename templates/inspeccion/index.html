@@ -172,7 +172,6 @@
             <label class="field">Tensión utilizada (V)<input type="text" id="f-tensionUtilizada"></label>
           </div>
           <label class="field">Dirección exacta<textarea id="f-direccionExacta"></textarea></label>
-
           <h4>Datos Eléctricos (R02/R03) y Permiso Sanitario</h4>
           <div class="grid">
             <label class="field">Empresa distribuidora<input type="text" id="f-empresaDistribuidora"></label>
@@ -374,11 +373,10 @@
       ]
     };
 
-    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", PIN: "1234", Activo: "SI" }];
-    const LS_CFG = "uvie_cfg_v1", LS_TPL = "uvie_tpl_v1", LS_USERS = "uvie_users_v1", LS_DRIVE_INDEX = "uvie_drive_idx_v1";
+    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", Activo: "SI" }];
+    const LS_TPL = "uvie_tpl_v1", LS_USERS = "uvie_users_v1";
 
     let state = {
-      cfg: JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}'),
       template: JSON.parse(localStorage.getItem(LS_TPL) || "null") || structuredClone(DEFAULT_TEMPLATE),
       inspectores: JSON.parse(localStorage.getItem(LS_USERS) || "null") || structuredClone(DEFAULT_INSPECTORES),
       currentUser: null,
@@ -425,7 +423,7 @@
       clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
     }
     function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
-    function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `\${p[2]}/\({p[1]}/\){p[0].slice(-2)}` : iso; }
+    function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : iso; }
     function todayISO() { return new Date().toISOString().slice(0, 10); }
 
     function compressImage(file, maxW = 1000, quality = 0.72) {
@@ -494,7 +492,7 @@
           equiposMedicion: "Telurómetro de gancho (ETCR 2100A+), Multímetro (Amprobe 330), Medidor de polaridad (Klein Tools RT310)",
           herramientas: "Destornilladores, llaves rachet, taladro (destornillador), entre otras",
           reqEmpresa: "No aplica", acompanante: "",
-          procedimiento: `Procedimiento establecido DI-PP-15 Procedimiento para la verificación de sistemas eléctricos V\${tplSnap.versiones.R01}`,
+          procedimiento: `Procedimiento establecido DI-PP-15 Procedimiento para la verificación de sistemas eléctricos V${tplSnap.versiones.R01}`,
           comentariosSeguridad: "", desviaciones: ""
         },
         seccionesObs: {},
@@ -507,8 +505,8 @@
     function cargarFormularioInspeccion() {
       const insp = state.activeInsp;
       const g = insp.general;
-      document.getElementById("ed-titulo").textContent = `\({g.consecutivo \vert{}\vert{} insp.id} ·\){g.nombreEstablecimiento || "Sin establecimiento"}`;
-      document.getElementById("ed-ver-badge").textContent = `R01 v\${insp.versionesUsadas.R01} | R02 v\({insp.versionesUsadas.R02} \vert{} R03 v\){insp.versionesUsadas.R03}`;
+      document.getElementById("ed-titulo").textContent = `${g.consecutivo || insp.id} · ${g.nombreEstablecimiento || "Sin establecimiento"}`;
+      document.getElementById("ed-ver-badge").textContent = `R01 v${insp.versionesUsadas.R01} | R02 v${insp.versionesUsadas.R02} | R03 v${insp.versionesUsadas.R03}`;
       FIELD_MAP.forEach(([domId, key]) => { document.getElementById(domId).value = g[key] ?? ""; });
       document.getElementById("f-verificadorNombre").value = insp.inspector.nombre || "";
       document.getElementById("f-verificadorCarne").value = insp.inspector.carne || "";
@@ -549,44 +547,45 @@
           const ncCls = (it.amarillo && st.estado === "NO Cumple") ? "is-nocumple" : "";
           const evHtml = (st.evidencias || []).map((ev, idx) => `
             <div class="ev-card">
-              \${ev.dataUrl ? `<img src="${ev.dataUrl}" alt="Evidencia">` : ""}
-              <textarea placeholder="Explicación técnica de la evidencia (esc(it.codigo))..." oninput="updEvText('{esc(it.codigo)}',idx,this.value)">{esc(ev.texto || "")}</textarea>
-              <button class="btn btn-sm btn-bad" type="button" onclick="delEv('esc(it.codigo)',{idx})">Eliminar evidencia</button>
+              ${ev.dataUrl ? `<img src="${ev.dataUrl}" alt="Evidencia">` : ""}
+              <textarea placeholder="Explicación técnica de la evidencia (${esc(it.codigo)})..." oninput="updEvText('${esc(it.codigo)}',${idx},this.value)">${esc(ev.texto || "")}</textarea>
+              <button class="btn btn-sm btn-bad" type="button" onclick="delEv('${esc(it.codigo)}',${idx})">Eliminar evidencia</button>
             </div>
           `).join("");
 
-          return `<div class="item-card \${yCls} ncCls" id="card-{esc(it.codigo)}">
+          return `<div class="item-card ${yCls} ${ncCls}" id="card-${esc(it.codigo)}">
             <div class="item-head">
               <div class="item-info">
-                <span class="item-code">\${esc(it.codigo)}</span>
-                <span class="item-ref">\({esc(it.ref)}</span>\){it.amarillo ? `<span class="badge b-warn">Referencia Amarilla</span>` : ""}
-                <div class="item-desc">\${esc(it.desc)}</div>
+                <span class="item-code">${esc(it.codigo)}</span>
+                <span class="item-ref">${esc(it.ref)}</span>
+                ${it.amarillo ? `<span class="badge b-warn">Referencia Amarilla</span>` : ""}
+                <div class="item-desc">${esc(it.desc)}</div>
               </div>
               <div class="tri-group">
-                <button type="button" class="tri-btn st.estado==='Cumple'?'sel-cumple':''" onclick="setItemState('{esc(it.codigo)}','Cumple')">Cumple</button>
-                <button type="button" class="tri-btn st.estado==='NO Cumple'?'sel-nocumple':''" onclick="setItemState('{esc(it.codigo)}','NO Cumple')">NO Cumple</button>
-                <button type="button" class="tri-btn st.estado==='N/A'?'sel-na':''" onclick="setItemState('{esc(it.codigo)}','N/A')">N/A</button>
+                <button type="button" class="tri-btn ${st.estado==='Cumple'?'sel-cumple':''}" onclick="setItemState('${esc(it.codigo)}','Cumple')">Cumple</button>
+                <button type="button" class="tri-btn ${st.estado==='NO Cumple'?'sel-nocumple':''}" onclick="setItemState('${esc(it.codigo)}','NO Cumple')">NO Cumple</button>
+                <button type="button" class="tri-btn ${st.estado==='N/A'?'sel-na':''}" onclick="setItemState('${esc(it.codigo)}','N/A')">N/A</button>
               </div>
             </div>
             <div class="ev-box">
               <label class="btn btn-sm" style="cursor:pointer;">
-                + Foto / Evidencia en ítem \${esc(it.codigo)}
-                <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="addFotosItem('\${esc(it.codigo)}', this)">
+                + Foto / Evidencia en ítem ${esc(it.codigo)}
+                <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="addFotosItem('${esc(it.codigo)}', this)">
               </label>
-              <button type="button" class="btn btn-sm" onclick="addNotaEv('\${esc(it.codigo)}')">+ Solo nota técnica</button>
-              <div class="ev-list">\${evHtml}</div>
+              <button type="button" class="btn btn-sm" onclick="addNotaEv('${esc(it.codigo)}')">+ Solo nota técnica</button>
+              <div class="ev-list">${evHtml}</div>
             </div>
           </div>`;
         }).join("");
 
         const obsVal = insp.seccionesObs[sec.id] || "";
         const isOpen = abiertas.has(String(sec.id)) ? "open" : "";
-        return `<details class="sec-box" data-sec="esc(sec.id)" {isOpen}>
-          <summary><span>\${esc(sec.titulo)}</span><span>▼</span></summary>
+        return `<details class="sec-box" data-sec="${esc(sec.id)}" ${isOpen}>
+          <summary><span>${esc(sec.titulo)}</span><span>▼</span></summary>
           <div class="sec-body">
-            \${itemsHtml}
-            <label class="field">Observaciones de la sección \${esc(sec.id)}
-              <textarea oninput="state.activeInsp.seccionesObs['\({esc(sec.id)}']=this.value">\){esc(obsVal)}</textarea>
+            ${itemsHtml}
+            <label class="field">Observaciones de la sección ${esc(sec.id)}
+              <textarea oninput="state.activeInsp.seccionesObs['${esc(sec.id)}']=this.value">${esc(obsVal)}</textarea>
             </label>
           </div>
         </details>`;
@@ -628,60 +627,77 @@
       if (finalizar && state.activeInsp.resultado === "Pendiente") {
         return toast("Selecciona el Resultado Final antes de finalizar.");
       }
+
       state.activeInsp.estado = finalizar ? "Finalizado" : "Borrador";
       state.activeInsp.pendienteSync = true;
       await idbPut(state.activeInsp);
-      toast(finalizar ? "Guardado localmente. Sincronizando con Drive..." : "Borrador guardado en el dispositivo.");
-      if (finalizar && state.cfg.url && state.cfg.key) {
-        try {
-          const r = await fetch(state.cfg.url, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "saveInspeccion",
-              key: state.cfg.key,
-              inspeccion: state.activeInsp,
-              usuario: state.currentUser.Nombre,
-              rol: state.currentUser.Rol
-            })
-          });
-          const res = await r.json();
-          if (!res.ok) throw new Error(res.error || "Error guardando en Drive");
-          state.activeInsp.driveFileId = res.fileId;
-          state.activeInsp.pendienteSync = false;
-          await idbPut(state.activeInsp);
-          toast("Sincronizado con Google Drive ✓");
-        } catch (e) {
-          toast("Guardado local; error al sincronizar Drive: " + e.message, 4500);
-        }
+
+      const bridge = window.parent?.UvieDrive;
+      if (!bridge) {
+        return toast("Guardado localmente en el navegador.");
+      }
+
+      try {
+        toast("Guardando expediente en Google Drive...");
+        const safeName = (state.activeInsp.general.consecutivo || state.activeInsp.id)
+          .replace(/[^a-zA-Z0-9_-]/g, "_") + ".json";
+
+        const fileId = await bridge.writeJsonFile("Expedientes", safeName, state.activeInsp);
+        state.activeInsp.driveFileId = fileId;
+        state.activeInsp.pendienteSync = false;
+        await idbPut(state.activeInsp);
+
+        await bridge.logAudit(
+          state.currentUser.Nombre,
+          state.currentUser.Rol,
+          finalizar ? "FINALIZAR_VERIFICACION" : "GUARDAR_BORRADOR",
+          state.activeInsp.general.consecutivo || state.activeInsp.id,
+          "Establecimiento: " + (state.activeInsp.general.nombreEstablecimiento || "-") + " | Resultado: " + state.activeInsp.resultado
+        );
+
+        toast(finalizar ? "Expediente finalizado y guardado en Google Drive ✓" : "Borrador sincronizado con Google Drive ✓");
+      } catch (e) {
+        toast("Guardado local; error en Drive: " + e.message, 4500);
       }
     }
-
-    /* PDF GENERATION (R01, R02, R03) */
+    /* ================= GENERACIÓN DE PDF (R01, R02, R03) ================= */
     function abrirPreviewPDF(tipo) {
       leerCamposGeneralesAlEstado();
       const insp = state.activeInsp;
-      if (tipo === "R02" && insp.resultado !== "Aprobado") return toast("R02 (Certificado) solo aplica cuando el resultado es Aprobado.");
-      if (tipo === "R03" && insp.resultado !== "Condicionado" && insp.resultado !== "No Aprobado") return toast("R03 (Boleta) solo aplica cuando el resultado es Condicionado o No Aprobado.");
+      if (tipo === "R02" && insp.resultado !== "Aprobado") {
+        return toast("R02 (Certificado) solo aplica cuando el resultado es Aprobado.");
+      }
+      if (tipo === "R03" && insp.resultado !== "Condicionado" && insp.resultado !== "No Aprobado") {
+        return toast("R03 (Boleta) solo aplica cuando el resultado es Condicionado o No Aprobado.");
+      }
+
       const area = document.getElementById("print-area");
       if (tipo === "R01") area.innerHTML = renderHTML_R01(insp);
       if (tipo === "R02") area.innerHTML = renderHTML_R02(insp);
       if (tipo === "R03") area.innerHTML = renderHTML_R03(insp);
-      document.getElementById("preview-title").textContent = `Vista Previa tipo - {insp.general.consecutivo || ""}`;
+
+      document.getElementById("preview-title").textContent = `Vista Previa ${tipo} - ${insp.general.consecutivo || ""}`;
       document.getElementById("preview-modal").classList.remove("hidden");
     }
-    function cerrarPreview() { document.getElementById("preview-modal").classList.add("hidden"); }
+
+    function cerrarPreview() {
+      document.getElementById("preview-modal").classList.add("hidden");
+    }
 
     function pdfHeaderHTML(titulo, codigo, version) {
       const snap = state.activeInsp.plantillaSnapshot || {};
       const logoEmp = snap.logoDataUrl || state.template.logoDataUrl || "";
       const logoEca = snap.logoEcaDataUrl || state.template.logoEcaDataUrl || "";
-      const ecaCell = logoEca ? `<td class="pdf-logo-cell"><img src="\${logoEca}" alt="Logo ECA"></td>` : "";
-      return `<table class="pdf-header"><tr>
-        <td class="pdf-logo-cell">\${logoEmp ? `<img src="${logoEmp}" alt="Logo Empresa">` : `<span style="color:#9ca3af;">LOGO</span>`}</td>
-        <td class="pdf-title-cell">\({esc(titulo)}<br>Decreto Ejecutivo N° 36979 MEIC - RTCR 458:2011</td>\){ecaCell}
-        <td class="pdf-meta-cell"><strong>Versión:</strong> esc(version)<br><strong>Código:</strong> {esc(codigo)}</td>
-      </tr></table>`;
+      const ecaCell = logoEca ? `<td class="pdf-logo-cell"><img src="${logoEca}" alt="Logo ECA"></td>` : "";
+
+      return `<table class="pdf-header">
+        <tr>
+          <td class="pdf-logo-cell">${logoEmp ? `<img src="${logoEmp}" alt="Logo Empresa">` : `<span style="color:#9ca3af;">LOGO</span>`}</td>
+          <td class="pdf-title-cell">${esc(titulo)}<br>Decreto Ejecutivo N° 36979 MEIC - RTCR 458:2011</td>
+          ${ecaCell}
+          <td class="pdf-meta-cell"><strong>Versión:</strong> ${esc(version)}<br><strong>Código:</strong> ${esc(codigo)}</td>
+        </tr>
+      </table>`;
     }
 
     function renderHTML_R01(insp) {
@@ -864,28 +880,43 @@
     }
 
     (async function startInspeccion() {
+      const bridge = window.parent?.UvieDrive;
+
+      // Load latest active template & logos from Google Drive silently if available
+      if (bridge) {
+        try {
+          const [remoteTpl, remoteLogos] = await Promise.all([
+            bridge.readJsonFile("Plantilla-Versiones", "plantilla-vigente.json", null),
+            bridge.readJsonFile("Configuracion-Logos", "logos.json", null)
+          ]);
+          if (remoteTpl && Array.isArray(remoteTpl.secciones)) {
+            state.template = remoteTpl;
+          }
+          if (remoteLogos) {
+            state.template.logoDataUrl = remoteLogos.logoDataUrl || "";
+            state.template.logoEcaDataUrl = remoteLogos.logoEcaDataUrl || "";
+          }
+          localStorage.setItem(LS_TPL, JSON.stringify(state.template));
+        } catch (e) {
+          console.warn("Drive template sync skipped:", e);
+        }
+      }
+
       const pendingId = localStorage.getItem("uvie_open_insp_id");
       const pendingDriveId = localStorage.getItem("uvie_open_insp_drive");
       if (pendingId) {
         let insp = await idbGet(pendingId);
-        if (!insp && pendingDriveId && state.cfg.url && state.cfg.key) {
+        if (!insp && pendingDriveId && window.parent?.driveFetch) {
           try {
             toast("Descargando expediente desde Google Drive...");
-            const qs = new URLSearchParams({
-              action: "getInspeccion",
-              fileId: pendingDriveId,
-              usuario: state.currentUser.Nombre,
-              rol: state.currentUser.Rol,
-              key: state.cfg.key
-            });
-            const r = await fetch(`${state.cfg.url}?${qs.toString()}`);
-            const res = await r.json();
-            if (res.ok && res.inspeccion) {
-              insp = res.inspeccion;
+            const r = await window.parent.driveFetch(window.parent.FILES_API + "/" + pendingDriveId + "?alt=media");
+            const data = await r.json();
+            if (data && data.id) {
+              insp = data;
               await idbPut(insp);
             }
           } catch (e) {
-            toast("No se pudo abrir desde Drive: " + e.message, 4500);
+            toast("Error abriendo desde Drive: " + e.message, 4500);
           }
         }
         if (insp) {

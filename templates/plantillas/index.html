@@ -38,7 +38,7 @@
     <div class="card">
       <h2>Editor de Ítems y Control de Versiones</h2>
       <p style="color:var(--muted);margin-top:0;">
-        Marca con <strong>Amarillo</strong> los ítems que corresponden al resaltado amarillo del formato oficial. Cada cambio que publiques crea un nuevo registro en <code>Registro_Versiones</code> en Google Drive sin afectar reportes históricos.
+        Marca con <strong>Amarillo</strong> los ítems que corresponden al resaltado amarillo del formato oficial. Cada cambio que publiques se guarda directamente en <code>ontrack/Plantilla-Versiones</code> en Google Drive sin afectar reportes históricos.
       </p>
 
       <div class="grid" style="margin-bottom:10px;">
@@ -60,7 +60,7 @@
       </label>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary" type="button" onclick="guardarNuevaVersionPlantilla()">Publicar Nueva Versión (Local + Drive)</button>
+        <button class="btn btn-primary" type="button" onclick="guardarNuevaVersionPlantilla()">Publicar Nueva Versión en Google Drive</button>
         <button class="btn btn-ok" type="button" onclick="agregarSeccionPlantilla()">+ Agregar Sección</button>
       </div>
     </div>
@@ -90,7 +90,6 @@
 
   <div id="toast"></div>
   <script>
-    const LS_CFG = "uvie_cfg_v1";
     const LS_TPL = "uvie_tpl_v1";
     const LS_USERS = "uvie_users_v1";
     const LS_VERS = "uvie_vers_v1";
@@ -221,7 +220,6 @@
       ]
     };
 
-    let cfg = JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}');
     let template = JSON.parse(localStorage.getItem(LS_TPL) || "null") || structuredClone(DEFAULT_TEMPLATE);
     let versiones = JSON.parse(localStorage.getItem(LS_VERS) || "[]");
     let inspectores = JSON.parse(localStorage.getItem(LS_USERS) || "null") || [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Rol: "Admin" }];
@@ -302,39 +300,60 @@
       template.versiones.R03 = document.getElementById("ver-r03").value.trim() || "02";
       const vNue = doc === "DI-PP-15-R02" ? template.versiones.R02 : (doc === "DI-PP-15-R03" ? template.versiones.R03 : template.versiones.R01);
 
+      const newRev = {
+        ID_Version: "REV-" + Date.now(),
+        Fecha: new Date().toLocaleDateString("es-CR"),
+        Documento: doc,
+        Version_Anterior: vAnt,
+        Version_Nueva: vNue,
+        Autor: currentUser.Nombre,
+        Motivo_Cambio: motivo
+      };
+      versiones.push(newRev);
       localStorage.setItem(LS_TPL, JSON.stringify(template));
-      if (!cfg.url || !cfg.key) {
-        return toast("Guardado localmente (falta Drive para registrar historial global).");
-      }
-      try {
-        const r = await fetch(cfg.url, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "saveTemplateVersion",
-            key: cfg.key,
-            rol: currentUser.Rol,
-            versionData: {
-              documento: doc,
-              versionAnterior: vAnt,
-              versionNueva: vNue,
-              autor: currentUser.Nombre,
-              motivo,
-              plantilla: template,
-              versionesConfig: template.versiones
-            }
-          })
-        });
-        const data = await r.json();
-        if (!data.ok) throw new Error(data.error || "Error guardando en Drive");
+      localStorage.setItem(LS_VERS, JSON.stringify(versiones));
+
+      const bridge = window.parent?.UvieDrive;
+      if (!bridge) {
         document.getElementById("ver-motivo").value = "";
-        toast("Nueva versión publicada y registrada en Google Drive.");
+        renderEditorPlantilla();
+        return toast("Guardado localmente.");
+      }
+
+      try {
+        toast("Publicando versión en Google Drive...");
+        await Promise.all([
+          bridge.writeJsonFile("Plantilla-Versiones", "plantilla-vigente.json", template),
+          bridge.writeJsonFile("Plantilla-Versiones", "registro-versiones.json", versiones)
+        ]);
+        await bridge.logAudit(currentUser.Nombre, currentUser.Rol, "PUBLICAR_VERSION", doc, `v${vAnt} -> v${vNue}: ${motivo}`);
+        document.getElementById("ver-motivo").value = "";
+        renderEditorPlantilla();
+        toast("Nueva versión publicada en Google Drive ✓");
       } catch (e) {
         toast("Error guardando versión en Drive: " + e.message, 4500);
       }
     }
 
-    renderEditorPlantilla();
+    (async function initPlantillas() {
+      renderEditorPlantilla();
+      const bridge = window.parent?.UvieDrive;
+      if (bridge) {
+        const [remoteTpl, remoteVers] = await Promise.all([
+          bridge.readJsonFile("Plantilla-Versiones", "plantilla-vigente.json", null),
+          bridge.readJsonFile("Plantilla-Versiones", "registro-versiones.json", null)
+        ]);
+        if (remoteTpl && Array.isArray(remoteTpl.secciones)) {
+          template = remoteTpl;
+          localStorage.setItem(LS_TPL, JSON.stringify(template));
+        }
+        if (Array.isArray(remoteVers)) {
+          versiones = remoteVers;
+          localStorage.setItem(LS_VERS, JSON.stringify(versiones));
+        }
+        renderEditorPlantilla();
+      }
+    })();
   </script>
 </body>
 </html>

@@ -47,7 +47,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-primary" type="button" onclick="irANuevaVerificacion()">+ Nueva Verificación</button>
-          <button class="btn" type="button" onclick="actualizarListaDrive()">Actualizar desde Google Drive</button>
+          <button class="btn" type="button" onclick="actualizarListaDrive(false)">Sincronizar Google Drive</button>
         </div>
       </div>
 
@@ -92,19 +92,15 @@
 
   <div id="toast"></div>
   <script>
-    const LS_CFG = "uvie_cfg_v1";
     const LS_USERS = "uvie_users_v1";
     const LS_DRIVE_INDEX = "uvie_drive_idx_v1";
-    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", PIN: "1234", Activo: "SI" }];
+    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", Activo: "SI" }];
 
     let state = {
-      cfg: JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}'),
       inspectores: JSON.parse(localStorage.getItem(LS_USERS) || "null") || structuredClone(DEFAULT_INSPECTORES),
       driveInspecciones: JSON.parse(localStorage.getItem(LS_DRIVE_INDEX) || "[]"),
-      localInspecciones: [],
-      currentUser: null
+      localInspecciones: []
     };
-    state.currentUser = state.inspectores[0] || DEFAULT_INSPECTORES[0];
 
     function toast(msg, ms = 3200) {
       const el = document.getElementById("toast");
@@ -204,26 +200,32 @@
       if (target) window.parent.DriveManager.openWorkspaceFolder(target, null);
     }
 
-    async function actualizarListaDrive() {
-      if (!state.cfg.url || !state.cfg.key) return toast("Configura URL y API_KEY en Configuracion-Logos");
+    async function actualizarListaDrive(silent = false) {
+      const bridge = window.parent?.UvieDrive;
       const pill = document.getElementById("sync-status");
+      if (!bridge) return;
       pill.textContent = "Sincronizando..."; pill.className = "badge b-muted";
       try {
-        const qs = new URLSearchParams({ action: "initData", rol: state.currentUser.Rol, inspectorId: state.currentUser.Inspector_ID, key: state.cfg.key });
-        const r = await fetch(`${state.cfg.url}?${qs.toString()}`);
-        const data = await r.json();
-        if (!data.ok) throw new Error(data.error || "Error en Drive");
-        if (data.inspecciones) {
-          state.driveInspecciones = data.inspecciones;
-          localStorage.setItem(LS_DRIVE_INDEX, JSON.stringify(state.driveInspecciones));
-        }
+        const remoteList = await bridge.listDossiers();
+        state.driveInspecciones = remoteList.map(d => ({
+          ID_Inspeccion: d.id,
+          Consecutivo: d.general?.consecutivo || d.id,
+          Fecha_Verificacion: d.general?.fechaVerificacion || "",
+          Establecimiento: d.general?.nombreEstablecimiento || "-",
+          Inspector_ID: d.inspector?.id || "",
+          Inspector_Nombre: d.inspector?.nombre || "",
+          Resultado: d.resultado || "Pendiente",
+          Estado: d.estado || "Borrador",
+          File_ID_JSON: d.driveFileId || ""
+        }));
+        localStorage.setItem(LS_DRIVE_INDEX, JSON.stringify(state.driveInspecciones));
         renderInspectorFilter();
         renderListaInspecciones();
-        pill.textContent = "Drive OK"; pill.className = "badge b-ok";
-        toast("Lista actualizada desde Google Drive");
+        pill.textContent = "Drive OK ✓"; pill.className = "badge b-ok";
+        if (!silent) toast("Expedientes sincronizados con Google Drive ✓");
       } catch (e) {
         pill.textContent = "Offline"; pill.className = "badge b-warn";
-        toast("Error: " + e.message, 4500);
+        if (!silent) toast("Error cargando Drive: " + e.message, 4500);
       }
     }
 
@@ -231,6 +233,7 @@
       state.localInspecciones = await idbGetAll();
       renderInspectorFilter();
       renderListaInspecciones();
+      actualizarListaDrive(true);
     })();
   </script>
 </body>

@@ -95,3 +95,87 @@ const DriveAPI = {
   }
 };
 
+/* =========================================================
+   UVIE OI-059 NATIVE GOOGLE DRIVE STORAGE BRIDGE
+   ========================================================= */
+window.UvieDrive = {
+  getSubfolderId(folderName) {
+    if (typeof workspaceFolders === 'undefined') return null;
+    const found = workspaceFolders.find(function (f) {
+      return f.name.toLowerCase() === folderName.toLowerCase();
+    });
+    return found ? found.id : null;
+  },
+
+  async findFileInFolder(folderId, fileName) {
+    const query = "'" + folderId + "' in parents and name = '" + fileName.replace(/'/g, "\\'") + "' and trashed = false";
+    const res = await driveFetch(
+      FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,modifiedTime)'
+    );
+    const data = await res.json();
+    return (data.files && data.files.length > 0) ? data.files[0] : null;
+  },
+
+  async readJsonFile(folderName, fileName, fallbackValue) {
+    const folderId = this.getSubfolderId(folderName);
+    if (!folderId) return fallbackValue;
+    const file = await this.findFileInFolder(folderId, fileName);
+    if (!file) return fallbackValue;
+    const res = await driveFetch(FILES_API + '/' + file.id + '?alt=media');
+    return await res.json();
+  },
+
+  async writeJsonFile(folderName, fileName, dataObj) {
+    const folderId = this.getSubfolderId(folderName);
+    if (!folderId) throw new Error('Carpeta "' + folderName + '" no encontrada en ontrack.');
+    const jsonStr = JSON.stringify(dataObj, null, 2);
+    const existing = await this.findFileInFolder(folderId, fileName);
+    if (existing) {
+      await DriveAPI.updateFile(existing.id, jsonStr, 'application/json');
+      return existing.id;
+    } else {
+      const created = await DriveAPI.createFile(folderId, fileName, 'application/json', jsonStr);
+      return created.id;
+    }
+  },
+
+  async listDossiers() {
+    const folderId = this.getSubfolderId('Expedientes');
+    if (!folderId) return [];
+    const query = "'" + folderId + "' in parents and name contains '.json' and trashed = false";
+    const res = await driveFetch(
+      FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc'
+    );
+    const data = await res.json();
+    const files = Array.isArray(data.files) ? data.files : [];
+    const dossiers = await Promise.all(files.map(async function (f) {
+      try {
+        const r = await driveFetch(FILES_API + '/' + f.id + '?alt=media');
+        const obj = await r.json();
+        obj.driveFileId = f.id;
+        return obj;
+      } catch (e) {
+        return null;
+      }
+    }));
+    return dossiers.filter(Boolean);
+  },
+
+  async logAudit(usuario, rol, accion, objetivoId, detalle) {
+    try {
+      const logs = await this.readJsonFile('Bitacora-Inspectores', 'auditoria.json', []);
+      logs.unshift({
+        Fecha_Hora: new Date().toLocaleString('es-CR'),
+        Usuario: usuario || 'Verificador',
+        Rol: rol || 'Admin',
+        Accion: accion,
+        Objetivo_ID: objetivoId || '-',
+        Detalle: detalle || ''
+      });
+      await this.writeJsonFile('Bitacora-Inspectores', 'auditoria.json', logs.slice(0, 500));
+    } catch (e) {
+      console.warn('Audit log skipped:', e);
+    }
+  }
+};
+

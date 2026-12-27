@@ -5,43 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Configuración y Logos — UVIE OI-059</title>
   <style>
-    :root { --primary:#0f3d5e; --primary-light:#1a5b8a; --bg:#f1f5f9; --card:#ffffff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; --bad:#b91c1c; }
+    :root { --primary:#0f3d5e; --primary-light:#1a5b8a; --bg:#f1f5f9; --card:#ffffff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; --bad:#b91c1c; --ok:#15803d; --ok-bg:#dcfce7; }
     * { box-sizing: border-box; }
     body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.4; }
     .hidden { display:none !important; }
     main.container { max-width:1120px; margin:16px auto; padding:0 12px 60px; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
     .card h3 { margin-top:0; color:var(--primary); }
-    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:10px; }
-    label.field { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:#334155; }
-    input[type="url"], input[type="password"] { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-family:inherit; font-size:13px; background:#fff; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:12px; }
     .btn { border:1px solid var(--border); background:#fff; color:var(--text); padding:8px 13px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
     .btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
     .btn-bad { background:var(--bad); color:#fff; border-color:var(--bad); }
     .btn-sm { padding:5px 9px; font-size:12px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; }
+    .b-ok { background:var(--ok-bg); color:var(--ok); }
+    .b-muted { background:#e2e8f0; color:#475569; }
     .logo-slot { border:1px solid var(--border); border-radius:8px; padding:12px; background:#f8fafc; }
-    .logo-preview-frame { height:110px; border:2px dashed var(--border); border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; margin:10px 0; padding:8px; }
-    .logo-preview-frame img { max-height:90px; max-width:90%; object-fit:contain; }
+    .logo-preview-frame { height:120px; border:2px dashed var(--border); border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; margin:10px 0; padding:8px; }
+    .logo-preview-frame img { max-height:95px; max-width:90%; object-fit:contain; }
     #toast { position:fixed; bottom:18px; right:18px; z-index:999; background:#0f172a; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; display:none; }
-    @media (max-width:768px) { .grid-2 { grid-template-columns:1fr; } input { font-size:16px; min-height:40px; } }
+    @media (max-width:768px) { .grid-2 { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
   <main class="container">
     <div class="card">
-      <h3>Conexión con Google Drive (Apps Script)</h3>
-      <div class="grid-2" style="margin-bottom:10px;">
-        <label class="field">URL de Web App (/exec)<input type="url" id="cfg-url" placeholder="https://google.com"></label>
-        <label class="field">API_KEY<input type="password" id="cfg-key" placeholder="Clave secreta configurada en Apps Script"></label>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <h3 style="margin:0;">Logos Institucionales para PDF (R01, R02 y R03)</h3>
+        <span id="drive-sync-badge" class="badge b-muted">Google Drive Nativo</span>
       </div>
-      <button class="btn btn-primary" type="button" onclick="guardarConfiguracionDrive()">Guardar y Probar Conexión</button>
-    </div>
-
-    <div class="card">
-      <h3>Logos Institucionales para PDF (R01, R02 y R03)</h3>
       <p style="color:var(--muted);margin-top:0;">
-        Sube ambos logos por separado para que aparezcan en su propio recuadro en el encabezado de los PDF.
+        Sube ambos logos por separado para que aparezcan en su propio recuadro en el encabezado de los PDF emitidos. Se guardan directamente en tu carpeta <code>ontrack/Configuracion-Logos</code> de Google Drive.
       </p>
+
       <div class="grid-2">
         <div class="logo-slot">
           <strong>1. Logo de la Empresa / UVIE (Izquierda)</strong>
@@ -68,9 +64,7 @@
 
   <div id="toast"></div>
   <script>
-    const LS_CFG = "uvie_cfg_v1";
     const LS_TPL = "uvie_tpl_v1";
-    let cfg = JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}');
     let tpl = JSON.parse(localStorage.getItem(LS_TPL) || '{"versiones":{"R01":"05","R02":"02","R03":"02"},"logoDataUrl":"","logoEcaDataUrl":"","secciones":[]}');
 
     function toast(msg, ms = 3200) {
@@ -110,18 +104,20 @@
       else { prevEca.classList.add("hidden"); emptyEca.classList.remove("hidden"); }
     }
 
-    async function guardarConfiguracionDrive() {
-      cfg.url = document.getElementById("cfg-url").value.trim();
-      cfg.key = document.getElementById("cfg-key").value.trim();
-      localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+    async function syncLogosToDrive() {
+      const bridge = window.parent?.UvieDrive;
+      const badge = document.getElementById("drive-sync-badge");
+      if (!bridge) return;
       try {
-        const qs = new URLSearchParams({ action: "ping", key: cfg.key });
-        const r = await fetch(`${cfg.url}?${qs.toString()}`);
-        const data = await r.json();
-        if (!data.ok) throw new Error(data.error || "Error");
-        toast("Conexión exitosa con Google Drive");
+        await bridge.writeJsonFile("Configuracion-Logos", "logos.json", {
+          logoDataUrl: tpl.logoDataUrl || "",
+          logoEcaDataUrl: tpl.logoEcaDataUrl || ""
+        });
+        await bridge.logAudit("Admin", "Admin", "ACTUALIZAR_LOGOS", "logos.json", "Actualización de logos institucionales PDF");
+        badge.textContent = "Sincronizado en Drive ✓";
+        badge.className = "badge b-ok";
       } catch (e) {
-        toast("Error de conexión: " + e.message, 5000);
+        toast("Guardado local; error en Drive: " + e.message, 4500);
       }
     }
 
@@ -132,19 +128,36 @@
       else tpl.logoDataUrl = dataUrl;
       localStorage.setItem(LS_TPL, JSON.stringify(tpl));
       renderLogoUI();
-      toast("Logo guardado correctamente.");
+      toast("Guardando logo en Google Drive...");
+      await syncLogosToDrive();
+      toast("Logo guardado en Google Drive ✓");
     }
 
-    function quitarLogo(tipo) {
+    async function quitarLogo(tipo) {
       if (tipo === "eca") tpl.logoEcaDataUrl = "";
       else tpl.logoDataUrl = "";
       localStorage.setItem(LS_TPL, JSON.stringify(tpl));
       renderLogoUI();
+      await syncLogosToDrive();
+      toast("Logo eliminado.");
     }
 
-    document.getElementById("cfg-url").value = cfg.url || "";
-    document.getElementById("cfg-key").value = cfg.key || "";
-    renderLogoUI();
+    (async function initLogos() {
+      renderLogoUI();
+      const bridge = window.parent?.UvieDrive;
+      if (bridge) {
+        const remote = await bridge.readJsonFile("Configuracion-Logos", "logos.json", null);
+        if (remote) {
+          tpl.logoDataUrl = remote.logoDataUrl || "";
+          tpl.logoEcaDataUrl = remote.logoEcaDataUrl || "";
+          localStorage.setItem(LS_TPL, JSON.stringify(tpl));
+          renderLogoUI();
+          const badge = document.getElementById("drive-sync-badge");
+          badge.textContent = "Sincronizado en Drive ✓";
+          badge.className = "badge b-ok";
+        }
+      }
+    })();
   </script>
 </body>
 </html>

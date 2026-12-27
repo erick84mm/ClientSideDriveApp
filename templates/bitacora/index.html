@@ -47,9 +47,9 @@
             <option value="Admin">Admin (acceso total + editor versiones)</option>
           </select>
         </label>
-        <label class="field">PIN de acceso<input type="password" id="u-pin"></label>
+        <label class="field">Correo Google Autorizado<input type="email" id="u-email" placeholder="inspector@gmail.com"></label>
       </div>
-      <button class="btn btn-primary" type="button" onclick="guardarInspector()">Guardar Inspector en Drive</button>
+      <button class="btn btn-primary" type="button" onclick="guardarInspector()">Guardar Inspector en Google Drive</button>
 
       <div class="table-wrap">
         <table class="data-table">
@@ -60,6 +60,7 @@
               <th>Carné</th>
               <th>CAPDEE</th>
               <th>Rol</th>
+              <th>Correo</th>
               <th>Activo</th>
             </tr>
           </thead>
@@ -86,7 +87,7 @@
             </tr>
           </thead>
           <tbody id="tbody-bitacora">
-            <tr><td colspan="6" style="text-align:center;color:var(--muted);">Sin registros cargados.</td></tr>
+            <tr><td colspan="6" style="text-align:center;color:var(--muted);">Cargando bitácora...</td></tr>
           </tbody>
         </table>
       </div>
@@ -95,11 +96,9 @@
 
   <div id="toast"></div>
   <script>
-    const LS_CFG = "uvie_cfg_v1";
     const LS_USERS = "uvie_users_v1";
-    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", PIN: "1234", Activo: "SI" }];
+    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", Email: "", Activo: "SI" }];
 
-    let cfg = JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}');
     let inspectores = JSON.parse(localStorage.getItem(LS_USERS) || "null") || structuredClone(DEFAULT_INSPECTORES);
     let currentUser = inspectores[0] || DEFAULT_INSPECTORES[0];
 
@@ -110,27 +109,6 @@
     }
     function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
 
-    async function apiGet(params) {
-      if (!cfg.url || !cfg.key) throw new Error("Falta configurar URL y API_KEY en Configuracion-Logos.");
-      const qs = new URLSearchParams({ ...params, key: cfg.key });
-      const r = await fetch(`${cfg.url}?${qs.toString()}`);
-      const data = await r.json();
-      if (!data.ok) throw new Error(data.error || "Error en Drive");
-      return data;
-    }
-
-    async function apiPost(payload) {
-      if (!cfg.url || !cfg.key) throw new Error("Falta configurar URL y API_KEY en Configuracion-Logos.");
-      const r = await fetch(cfg.url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ ...payload, key: cfg.key })
-      });
-      const data = await r.json();
-      if (!data.ok) throw new Error(data.error || "Error guardando en Drive");
-      return data;
-    }
-
     function renderInspectores() {
       document.getElementById("tbody-inspectores").innerHTML = inspectores.map(u => `
         <tr>
@@ -139,42 +117,50 @@
           <td>${esc(u.Carne)}</td>
           <td>${esc(u.CAPDEE)}</td>
           <td>${esc(u.Rol)}</td>
-          <td>${esc(u.Activo)}</td>
+          <td>${esc(u.Email || "-")}</td>
+          <td>${esc(u.Activo || "SI")}</td>
         </tr>
       `).join("");
     }
 
     async function guardarInspector() {
+      const bridge = window.parent?.UvieDrive;
       const u = {
-        id: document.getElementById("u-id").value.trim(),
-        nombre: document.getElementById("u-nombre").value.trim(),
-        carne: document.getElementById("u-carne").value.trim(),
-        capdee: document.getElementById("u-capdee").value.trim(),
-        rol: document.getElementById("u-rol").value,
-        pin: document.getElementById("u-pin").value.trim(),
-        activo: "SI"
+        Inspector_ID: document.getElementById("u-id").value.trim(),
+        Nombre: document.getElementById("u-nombre").value.trim(),
+        Carne: document.getElementById("u-carne").value.trim(),
+        CAPDEE: document.getElementById("u-capdee").value.trim(),
+        Rol: document.getElementById("u-rol").value,
+        Email: document.getElementById("u-email").value.trim(),
+        Activo: "SI"
       };
-      if (!u.id || !u.nombre || !u.pin) return toast("Completa ID, Nombre y PIN");
+      if (!u.Inspector_ID || !u.Nombre) return toast("Completa ID y Nombre");
+
+      const idx = inspectores.findIndex(x => x.Inspector_ID === u.Inspector_ID);
+      if (idx >= 0) inspectores[idx] = u;
+      else inspectores.push(u);
+
+      localStorage.setItem(LS_USERS, JSON.stringify(inspectores));
+      renderInspectores();
+
+      if (!bridge) return toast("Guardado localmente.");
       try {
-        await apiPost({ action: "saveInspector", inspector: u, usuario: currentUser.Nombre, rol: currentUser.Rol });
-        const data = await apiGet({ action: "initData", rol: currentUser.Rol, inspectorId: currentUser.Inspector_ID });
-        if (data.inspectores) {
-          inspectores = data.inspectores;
-          localStorage.setItem(LS_USERS, JSON.stringify(inspectores));
-        }
-        renderInspectores();
-        cargarBitacoraDrive();
-        toast("Inspector guardado en Google Drive");
+        toast("Guardando inspector en Google Drive...");
+        await bridge.writeJsonFile("Bitacora-Inspectores", "inspectores.json", inspectores);
+        await bridge.logAudit(currentUser.Nombre, currentUser.Rol, "GUARDAR_INSPECTOR", u.Inspector_ID, u.Nombre + " (" + u.Rol + ")");
+        await cargarBitacoraDrive();
+        toast("Inspector guardado en Google Drive ✓");
       } catch (e) {
-        toast("Error: " + e.message, 4500);
+        toast("Error en Drive: " + e.message, 4500);
       }
     }
 
     async function cargarBitacoraDrive() {
-      if (!cfg.url || !cfg.key) return;
+      const bridge = window.parent?.UvieDrive;
+      if (!bridge) return;
       try {
-        const res = await apiGet({ action: "getAuditoria", rol: currentUser.Rol });
-        document.getElementById("tbody-bitacora").innerHTML = (res.logs || []).map(l => `
+        const logs = await bridge.readJsonFile("Bitacora-Inspectores", "auditoria.json", []);
+        document.getElementById("tbody-bitacora").innerHTML = (logs || []).map(l => `
           <tr>
             <td>${esc(l.Fecha_Hora)}</td>
             <td>${esc(l.Usuario)}</td>
@@ -183,14 +169,25 @@
             <td>${esc(l.Objetivo_ID)}</td>
             <td>${esc(l.Detalle)}</td>
           </tr>
-        `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No hay eventos registrados.</td></tr>`;
+        `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No hay eventos registrados aún.</td></tr>`;
       } catch (e) {
-        toast("No se pudo cargar bitácora: " + e.message);
+        toast("Error cargando bitácora: " + e.message);
       }
     }
 
-    renderInspectores();
-    cargarBitacoraDrive();
+    (async function initBitacora() {
+      renderInspectores();
+      const bridge = window.parent?.UvieDrive;
+      if (bridge) {
+        const remoteUsers = await bridge.readJsonFile("Bitacora-Inspectores", "inspectores.json", null);
+        if (Array.isArray(remoteUsers) && remoteUsers.length) {
+          inspectores = remoteUsers;
+          localStorage.setItem(LS_USERS, JSON.stringify(inspectores));
+          renderInspectores();
+        }
+        await cargarBitacoraDrive();
+      }
+    })();
   </script>
 </body>
 </html>
