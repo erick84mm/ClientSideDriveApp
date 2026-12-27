@@ -3,36 +3,202 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#f8fafc">
+  <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>OnTrack — Personal Drive Workspace</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>VerifyCR — Secure Verification &amp; Drive Workspace</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <!-- Landing / Dashboard Header -->
-  <header id="landing-header">
-    <h1 id="app-title">OnTrack Drive Workspace</h1>
-    <button id="auth-btn" class="auth-btn" title="Sign in with Google">
-      <span class="status-dot disconnected" aria-hidden="true"></span>
-      <span id="auth-label">Sign in with Google</span>
-    </button>
-  </header>
+  <!-- =========================================================
+       VERIFYCR FULL-PAGE SNAP LANDING & LOGIN EXPERIENCE
+       ========================================================= -->
+  <div id="landing-experience" class="snap-container">
+    <!-- Fixed Top Logo Bar -->
+    <header id="landing-header" class="verify-navbar">
+      <a href="#section-login" class="verify-brand">
+        <span class="verify-logo-mark">V</span>
+        <span id="app-title" class="verify-logo-text">verifycr</span>
+      </a>
+      <nav class="verify-nav-links" aria-label="Landing sections">
+        <a href="#section-banner">Overview</a>
+        <a href="#section-use-cases">Use Cases</a>
+        <a href="#section-about">About</a>
+        <a href="#section-contact">Contact</a>
+      </nav>
+    </header>
 
-  <div id="status">Sign in to load or initialize your <strong>ontrack</strong> Drive workspace.</div>
+    <!-- SECTION 1: Centered Login & Sign-Up Box -->
+    <section id="section-login" class="snap-section login-hero-section">
+      <div class="auth-card">
+        <div class="auth-card-header">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab active" data-auth-mode="signin" role="tab" aria-selected="true">Sign In</button>
+            <button type="button" class="auth-tab" data-auth-mode="signup" role="tab" aria-selected="false">Sign Up</button>
+          </div>
+          <h1 id="auth-card-title">Welcome back to VerifyCR</h1>
+          <p id="auth-card-subtitle">Access your private client-side workspace powered by Google Drive.</p>
+        </div>
 
-  <!-- Dashboard Folder Cards -->
-  <div id="folder-grid" class="grid"></div>
+        <!-- Primary Google OAuth Action (Wired to existing #auth-btn) -->
+        <button id="auth-btn" class="auth-btn google-oauth-btn" type="button" title="Continue with Google">
+          <span class="status-dot disconnected" aria-hidden="true"></span>
+          <svg class="google-g-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+            <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 10.6 0 12.3s.6 3.3 1.6 5.3l3.7-2.8z"/>
+            <path fill="#34A853" d="M12 23.6c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8c1.9 3.9 5.8 6.9 10.4 6.9z"/>
+          </svg>
+          <span id="auth-label">Sign in with Google</span>
+        </button>
 
-  <!-- Maximized Workspace Shell -->
+        <div class="auth-divider"><span>or continue with email</span></div>
+
+        <!-- Email / Sign-Up Form Flow -->
+        <form id="verify-auth-form" class="verify-auth-form">
+          <div id="signup-name-field" class="form-group" style="display:none;">
+            <label for="auth-fullname">Full Name or Organization</label>
+            <input type="text" id="auth-fullname" placeholder="Jane Doe" autocomplete="name">
+          </div>
+
+          <div class="form-group">
+            <label for="auth-email">Work Email</label>
+            <input type="email" id="auth-email" placeholder="you@verifycr.com" autocomplete="email" required>
+          </div>
+
+          <div class="form-group">
+            <label for="auth-password">Password</label>
+            <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+
+          <button type="submit" id="email-submit-btn" class="email-submit-btn">Sign In</button>
+        </form>
+
+        <div id="status" class="auth-status-note">Connect your Google account to initialize your <strong>ontrack</strong> workspace.</div>
+
+        <!-- Existing Dashboard Folder Grid (Hidden until logged in if staying on landing) -->
+        <div id="folder-grid" class="grid"></div>
+      </div>
+
+      <a href="#section-banner" class="scroll-cue" aria-label="Scroll down to explore VerifyCR">
+        <span>Scroll to explore</span>
+        <span class="scroll-arrow">↓</span>
+      </a>
+    </section>
+
+    <!-- SECTION 2: VerifyCR Banner Section -->
+    <section id="section-banner" class="snap-section banner-section">
+      <div class="section-inner">
+        <span class="section-eyebrow">VERIFYCR PLATFORM</span>
+        <h2>Zero-Server Verification &amp; Private Document Control</h2>
+        <p class="section-lead">
+          VerifyCR combines client-side speed with your own Google Drive storage—keeping sensitive records, compliance logs, and structured notes completely under your ownership.
+        </p>
+        <div class="banner-cta-row">
+          <a href="#section-login" class="cta-primary">Get Started Free</a>
+          <a href="#section-use-cases" class="cta-secondary">Explore Use Cases</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: VerifyCR Use Cases Section -->
+    <section id="section-use-cases" class="snap-section use-cases-section">
+      <div class="section-inner">
+        <span class="section-eyebrow">USE CASES</span>
+        <h2>Built for High-Trust Workflows</h2>
+        <div class="use-case-grid">
+          <article class="use-case-card">
+            <div class="uc-icon">🛡️</div>
+            <h3>Credential &amp; Compliance Audits</h3>
+            <p>Maintain verifiable checklists, Markdown SOPs, and side-by-side PDF evidence directly inside encrypted Drive folders.</p>
+          </article>
+          <article class="use-case-card">
+            <div class="uc-icon">📄</div>
+            <h3>Client Onboarding &amp; KYC</h3>
+            <p>Review submitted PDFs alongside structured verification notes without uploading client documents to third-party servers.</p>
+          </article>
+          <article class="use-case-card">
+            <div class="uc-icon">⚡</div>
+            <h3>Private Team Knowledge Base</h3>
+            <p>Organize role-based folders with instant browser editing, local version history, and zero infrastructure maintenance.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: VerifyCR About Us Section -->
+    <section id="section-about" class="snap-section about-section">
+      <div class="section-inner">
+        <span class="section-eyebrow">ABOUT US</span>
+        <h2>Privacy by Architecture, Not Policy</h2>
+        <p class="section-lead">
+          At <strong>verifycr.com</strong>, we believe your operational data shouldn't live on another vendor's database. Our client-side architecture runs directly in your browser and syncs straight to your Google Drive.
+        </p>
+        <div class="about-metrics">
+          <div class="metric-box">
+            <strong>100%</strong>
+            <span>Client-Side Execution</span>
+          </div>
+          <div class="metric-box">
+            <strong>Zero</strong>
+            <span>Third-Party Data Storage</span>
+          </div>
+          <div class="metric-box">
+            <strong>Instant</strong>
+            <span>Markdown &amp; PDF Split View</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: VerifyCR Contact Section -->
+    <section id="section-contact" class="snap-section contact-section">
+      <div class="section-inner contact-inner">
+        <span class="section-eyebrow">CONTACT</span>
+        <h2>Get in Touch with VerifyCR</h2>
+        <p class="section-lead">Have questions about enterprise setup, custom domains, or Drive permissions? Send us a message.</p>
+        <form id="contact-form" class="contact-card">
+          <div class="contact-row">
+            <input type="text" placeholder="Your Name" required>
+            <input type="email" placeholder="you@company.com" required>
+          </div>
+          <textarea rows="3" placeholder="Tell us about your verification workflow..." required></textarea>
+          <button type="submit" class="cta-primary">Send Message</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECTION 6: VerifyCR Footer Section -->
+    <footer id="section-footer" class="snap-section footer-section">
+      <div class="section-inner footer-inner">
+        <div class="footer-brand">
+          <span class="verify-logo-mark">V</span>
+          <span class="verify-logo-text">verifycr</span>
+        </div>
+        <p class="footer-tagline">Client-side verification &amp; private Drive workspace at <strong>verifycr.com</strong>.</p>
+        <div class="footer-links">
+          <a href="#section-login">Sign In</a>
+          <a href="#section-banner">Platform</a>
+          <a href="#section-use-cases">Use Cases</a>
+          <a href="#section-about">About Us</a>
+          <a href="#section-contact">Contact</a>
+        </div>
+        <p class="footer-copy">&copy; 2026 VerifyCR (verifycr.com). All rights reserved.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       MAXIMIZED WORKSPACE SHELL (UNCHANGED)
+       ========================================================= -->
   <div id="workspace-shell">
     <!-- Collapsible Left Sidebar -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <div class="sidebar-logo">
-          <span class="logo-badge">OT</span>
-          <span class="logo-text">OnTrack</span>
+          <span class="logo-badge">V</span>
+          <span class="logo-text">verifycr</span>
         </div>
         <div class="sidebar-top-actions">
           <button id="new-folder-btn" class="icon-btn" title="Create new subfolder in ontrack" aria-label="New folder">+📁</button>
@@ -188,10 +354,55 @@
   <script src="js/modals.js"></script>
   <script src="js/main.js"></script>
 
-  <!-- Lightweight Mobile Tap-Outside Handler for Sidebar Backdrop -->
+  <!-- Landing Page Interactions (Sign In / Sign Up Toggle & Mobile Sidebar Backdrop) -->
   <script>
+    // Mobile sidebar backdrop close
     document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
       document.getElementById('sidebar-close-btn')?.click();
+    });
+
+    // Sign In vs Sign Up tab toggle
+    document.querySelectorAll('.auth-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.auth-tab').forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+
+        const isSignUp = tab.dataset.authMode === 'signup';
+        document.getElementById('signup-name-field').style.display = isSignUp ? 'block' : 'none';
+        document.getElementById('auth-card-title').textContent = isSignUp
+          ? 'Create your VerifyCR account'
+          : 'Welcome back to VerifyCR';
+        document.getElementById('email-submit-btn').textContent = isSignUp
+          ? 'Create Account'
+          : 'Sign In';
+        document.getElementById('auth-label').textContent = isSignUp
+          ? 'Sign up with Google'
+          : 'Sign in with Google';
+      });
+    });
+
+    // Trigger Google OAuth if user submits email form (client-side Drive backend)
+    document.getElementById('verify-auth-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('auth-btn')?.click();
+    });
+
+    // Template Contact Form feedback
+    document.getElementById('contact-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const original = btn.textContent;
+      btn.textContent = 'Message Sent ✓';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.disabled = false;
+        e.target.reset();
+      }, 2500);
     });
   </script>
 </body>
