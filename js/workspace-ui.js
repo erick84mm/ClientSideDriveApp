@@ -102,19 +102,24 @@ const DriveManager = {
 
       document.body.classList.add('has-folders');
       if (statusEl) statusEl.textContent = 'Espacio listo. Selecciona un módulo para abrirlo.';
-
       // 3. Enter the workspace immediately into the first folder
       if (workspaceFolders.length > 0) {
         this.openWorkspaceFolder(workspaceFolders[0], null);
       }
 
-      // 4. Populate sidebar file lists silently in the background
+      // 4. Pre-warm all 5 module HTML templates in memory (<50ms subsequent clicks)
+      Promise.allSettled(SUBFOLDER_CONFIG.map(function (cfg) {
+        return TemplateManager.fetchLocalTemplate(cfg.templatePath);
+      }));
+
+      // 5. Populate sidebar file lists silently in the background
       const self = this;
       Promise.all(workspaceFolders.map(function (folder) {
         return TemplateManager.listFolderFiles(folder.id, false);
       })).then(function () {
         self.renderSidebarTree();
       });
+
     } catch (err) {
       if (statusEl) statusEl.textContent = 'Error: ' + err.message;
       console.error(err);
