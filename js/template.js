@@ -13,76 +13,19 @@ const TemplateManager = {
   currentRawContent: '',
   folderFilesCache: {},
   fileContentCache: {},
-  sharedAssetsCache: null,
-  bundledHtmlCache: {},
+  localTemplateCache: {},
 
   async fetchLocalTemplate(templatePath) {
+    if (this.localTemplateCache[templatePath]) {
+      return this.localTemplateCache[templatePath];
+    }
     const res = await fetch(templatePath);
     if (!res.ok) {
       throw new Error('Could not load local template: ' + templatePath);
     }
-    return await res.text();
-  },
-
-  async getSharedUvieAssets() {
-    if (this.sharedAssetsCache) return this.sharedAssetsCache;
-    try {
-      const [cssText, coreJs] = await Promise.all([
-        this.fetchLocalTemplate('templates/shared/uvie-base.css'),
-        this.fetchLocalTemplate('templates/shared/uvie-core.js')
-      ]);
-      this.sharedAssetsCache = { cssText: cssText, coreJs: coreJs };
-    } catch (e) {
-      this.sharedAssetsCache = { cssText: '', coreJs: '' };
-    }
-    return this.sharedAssetsCache;
-  },
-
-  async assembleHtmlBundle(htmlText, cssCode, jsCode) {
-    const shared = await this.getSharedUvieAssets();
-    let out = htmlText;
-
-    if (shared.cssText && out.includes('</head>')) {
-      out = out.replace('</head>', '<style>\n' + shared.cssText + '\n</style>\n</head>');
-    }
-    if (shared.coreJs) {
-      out = out.replace(
-        /<script[^>]*src=["'](?:\.\.\/shared\/)?uvie-core\.js["'][^>]*><\/script>/i,
-        '<script>\n' + shared.coreJs + '\n<\/script>'
-      );
-    }
-    if (cssCode) {
-      out = out.replace(/<link[^>]*href=["']styles\.css["'][^>]*>/i, '<style>\n' + cssCode + '\n</style>');
-    }
-    if (jsCode) {
-      out = out.replace(/<script[^>]*src=["']main\.js["'][^>]*><\/script>/i, '<script>\n' + jsCode + '\n<\/script>');
-    }
-    return out;
-  },
-
-  getPresetDir(folderName) {
-    if (typeof SUBFOLDER_CONFIG === 'undefined') return null;
-    const preset = SUBFOLDER_CONFIG.find(function (c) {
-      return c.name.toLowerCase() === (folderName || '').toLowerCase();
-    });
-    return preset ? preset.dir : null;
-  },
-
-  async buildLocalFolderBundle(folder) {
-    const dir = this.getPresetDir(folder.name);
-    if (!dir) return null;
-    try {
-      const [htmlText, cssCode, jsCode] = await Promise.all([
-        this.fetchLocalTemplate(dir + '/index.html'),
-        this.fetchLocalTemplate(dir + '/styles.css'),
-        this.fetchLocalTemplate(dir + '/main.js')
-      ]);
-      const bundled = await this.assembleHtmlBundle(htmlText, cssCode, jsCode);
-      this.bundledHtmlCache[folder.id] = bundled;
-      return bundled;
-    } catch (e) {
-      return null;
-    }
+    const text = await res.text();
+    this.localTemplateCache[templatePath] = text;
+    return text;
   },
 
   async getFileTextCached(fileId, forceRefresh) {
@@ -107,7 +50,7 @@ const TemplateManager = {
     const files = Array.isArray(data.files) ? data.files : [];
     const viewable = files.filter(function (f) {
       const lower = f.name.toLowerCase();
-      return lower.endsWith('.html') || lower.endsWith('.md') || lower === 'styles.css' || lower === 'main.js';
+      return lower.endsWith('.html') || lower.endsWith('.md');
     });
     this.folderFilesCache[folderId] = viewable;
     return viewable;
@@ -137,15 +80,17 @@ const TemplateManager = {
       breadcrumbCurrent.textContent = folder.name;
     }
 
-    // 1. INSTANT PATH: If opening folder default (no specificFileId), render local/cached bundle immediately (<50ms)
-    if (!specificFileId && !forceRefresh) {
-      let instantHtml = this.bundledHtmlCache[folder.id] || await this.buildLocalFolderBundle(folder);
-      if (instantHtml) {
+    // 1. INSTANT PATH: Render self-contained local template immediately (< 30ms)
+    if (!specificFileId && !forceRefresh && fallbackTemplatePath) {
+      try {
+        const instantHtml = await this.fetchLocalTemplate(fallbackTemplatePath);
         this.renderContentToFrame('index.html', instantHtml, 'viewer-frame');
 
         // Sync Drive file list & any custom Drive edits silently in the background
-        this.syncFolderInBackground(folder, fileTabs, editBtn, deleteBtn, isSameFolder);
+        this.syncFolderInBackground(folder, fileTabs, editBtn, deleteBtn, isSameFolder, instantHtml);
         return;
+      } catch (e) {
+        console.warn('Local template fallback skipped, loading from Drive:', e);
       }
     }
 
@@ -195,7 +140,7 @@ const TemplateManager = {
     }
   },
 
-  async syncFolderInBackground(folder, fileTabs, editBtn, deleteBtn, isSameFolder) {
+  async syncFolderInBackground(folder, fileTabs, editBtn, deleteBtn, isSameFolder, initialLocalHtml) {
     try {
       const viewableFiles = await this.listFolderFiles(folder.id, false);
       const indexFile = viewableFiles.find(function (f) { return f.name.toLowerCase() === 'index.html'; });
@@ -214,25 +159,15 @@ const TemplateManager = {
         }
       }
 
-      // Fetch Drive versions in parallel so Edit button has the exact Drive content ready
-      const cssFile = viewableFiles.find(function (f) { return f.name.toLowerCase() === 'styles.css'; });
-      const jsFile = viewableFiles.find(function (f) { return f.name.toLowerCase() === 'main.js'; });
-
-      const [driveHtml, driveCss, driveJs] = await Promise.all([
-        this.getFileTextCached(indexFile.id, false),
-        cssFile ? this.getFileTextCached(cssFile.id, false) : Promise.resolve(''),
-        jsFile ? this.getFileTextCached(jsFile.id, false) : Promise.resolve('')
-      ]);
-
+      const driveHtml = await this.getFileTextCached(indexFile.id, false);
       if (this.activeFileId === indexFile.id) {
         this.currentRawContent = driveHtml;
       }
 
-      const driveBundled = await this.assembleHtmlBundle(driveHtml, driveCss, driveJs);
-      if (driveBundled !== this.bundledHtmlCache[folder.id]) {
-        this.bundledHtmlCache[folder.id] = driveBundled;
+      // Only re-render iframe if the user customized index.html in Google Drive
+      if (driveHtml && driveHtml !== initialLocalHtml) {
         if (this.activeFolderId === folder.id && this.activeFileId === indexFile.id && (!EditorManager || !EditorManager.isEditing)) {
-          this.renderContentToFrame('index.html', driveBundled, 'viewer-frame');
+          this.renderContentToFrame('index.html', driveHtml, 'viewer-frame');
         }
       }
     } catch (e) {
@@ -282,21 +217,6 @@ const TemplateManager = {
   async renderDriveFile(file, folderName) {
     const rawText = await this.getFileTextCached(file.id, false);
     this.currentRawContent = rawText;
-
-    if (file.name.toLowerCase() === 'index.html' && this.activeFolderId) {
-      const files = await this.listFolderFiles(this.activeFolderId, false);
-      const cssFile = files.find(function (f) { return f.name.toLowerCase() === 'styles.css'; });
-      const jsFile = files.find(function (f) { return f.name.toLowerCase() === 'main.js'; });
-      const [cssCode, jsCode] = await Promise.all([
-        cssFile ? this.getFileTextCached(cssFile.id, false) : Promise.resolve(''),
-        jsFile ? this.getFileTextCached(jsFile.id, false) : Promise.resolve('')
-      ]);
-      const bundledHtml = await this.assembleHtmlBundle(rawText, cssCode, jsCode);
-      this.bundledHtmlCache[this.activeFolderId] = bundledHtml;
-      this.renderContentToFrame(file.name, bundledHtml, 'viewer-frame');
-      return;
-    }
-
     this.renderContentToFrame(file.name, rawText, 'viewer-frame');
   },
 
@@ -330,12 +250,6 @@ const TemplateManager = {
         'blockquote{border-left:4px solid #2563eb;margin:1rem 0;padding:0.5rem 1rem;background:#eff6ff;color:#1e3a8a;}' +
         '</style></head><body>' +
         renderedHtml +
-        '</body></html>';
-    } else if (fileName.toLowerCase().endsWith('.css') || fileName.toLowerCase().endsWith('.js')) {
-      finalHtml =
-        '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
-        '<body style="margin:0;background:#0f172a;color:#f8fafc;padding:16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;">' +
-        '<pre style="margin:0;white-space:pre-wrap;word-break:break-word;">' + rawText.replace(/</g, '&lt;') + '</pre>' +
         '</body></html>';
     }
 

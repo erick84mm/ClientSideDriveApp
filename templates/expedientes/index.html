@@ -4,7 +4,38 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Expedientes de Verificación — UVIE OI-059</title>
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root { --primary:#0f3d5e; --primary-light:#1a5b8a; --bg:#f1f5f9; --card:#ffffff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; --ok:#15803d; --ok-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2; --warn:#a16207; --warn-bg:#fef9c3; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.4; }
+    main.container { max-width:1120px; margin:16px auto; padding:0 12px 60px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+    .card h2 { margin-top:0; color:var(--primary); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+    label.field { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:#334155; }
+    input, select { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-family:inherit; font-size:13px; background:#fff; }
+    .btn { border:1px solid var(--border); background:#fff; color:var(--text); padding:8px 13px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+    .btn:hover { background:#f8fafc; }
+    .btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .btn-primary:hover { background:var(--primary-light); }
+    .btn-sm { padding:5px 9px; font-size:12px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; }
+    .b-ok { background:var(--ok-bg); color:var(--ok); }
+    .b-warn { background:var(--warn-bg); color:var(--warn); }
+    .b-bad { background:var(--bad-bg); color:var(--bad); }
+    .b-muted { background:#e2e8f0; color:#475569; }
+    .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table.data-table { width:100%; border-collapse:collapse; font-size:13px; }
+    table.data-table th, table.data-table td { border:1px solid var(--border); padding:7px 9px; text-align:left; }
+    table.data-table th { background:#f1f5f9; font-weight:700; color:var(--primary); }
+    #toast { position:fixed; bottom:18px; right:18px; z-index:999; background:#0f172a; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,.25); display:none; }
+    @media (max-width:768px) {
+      main.container { margin:10px auto; padding:0 8px 48px; }
+      .grid { grid-template-columns:1fr; }
+      input, select { font-size:16px; min-height:40px; }
+      .btn { min-height:40px; }
+    }
+  </style>
 </head>
 <body>
   <main class="container">
@@ -24,7 +55,7 @@
         <label class="field">Buscar (Consecutivo / Establecimiento)
           <input type="text" id="flt-texto" placeholder="Ej: UVIE-OI-059..." oninput="renderListaInspecciones()">
         </label>
-        <label class="field" id="flt-inspector-wrap">Filtrar por Inspector
+        <label class="field">Filtrar por Inspector
           <select id="flt-inspector" onchange="renderListaInspecciones()">
             <option value="">Todos los inspectores</option>
           </select>
@@ -60,8 +91,148 @@
   </main>
 
   <div id="toast"></div>
-  <script src="uvie-core.js"></script>
-  <script src="main.js"></script>
+  <script>
+    const LS_CFG = "uvie_cfg_v1";
+    const LS_USERS = "uvie_users_v1";
+    const LS_DRIVE_INDEX = "uvie_drive_idx_v1";
+    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", PIN: "1234", Activo: "SI" }];
+
+    let state = {
+      cfg: JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}'),
+      inspectores: JSON.parse(localStorage.getItem(LS_USERS) || "null") || structuredClone(DEFAULT_INSPECTORES),
+      driveInspecciones: JSON.parse(localStorage.getItem(LS_DRIVE_INDEX) || "[]"),
+      localInspecciones: [],
+      currentUser: null
+    };
+    state.currentUser = state.inspectores[0] || DEFAULT_INSPECTORES[0];
+
+    function toast(msg, ms = 3200) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    }
+    function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : iso; }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("UVIE_OI059_DB", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("inspecciones")) db.createObjectStore("inspecciones", { keyPath: "id" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbGetAll() {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("inspecciones", "readonly");
+        const req = tx.objectStore("inspecciones").getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    function renderInspectorFilter() {
+      const sel = document.getElementById("flt-inspector");
+      sel.innerHTML = `<option value="">Todos los inspectores</option>` +
+        state.inspectores.map(u => `<option value="${esc(u.Inspector_ID)}">${esc(u.Nombre)}</option>`).join("");
+    }
+
+    function renderListaInspecciones() {
+      const txt = (document.getElementById("flt-texto").value || "").toLowerCase();
+      const fInsp = document.getElementById("flt-inspector").value;
+      const fRes = document.getElementById("flt-resultado").value;
+
+      const map = new Map();
+      state.driveInspecciones.forEach(d => {
+        map.set(String(d.ID_Inspeccion), {
+          id: String(d.ID_Inspeccion), consecutivo: d.Consecutivo, fecha: d.Fecha_Verificacion,
+          establecimiento: d.Establecimiento, inspectorId: d.Inspector_ID, inspectorNombre: d.Inspector_Nombre,
+          resultado: d.Resultado || "Pendiente", estado: d.Estado || "Finalizado", driveFileId: d.File_ID_JSON, pendienteSync: false
+        });
+      });
+      state.localInspecciones.forEach(l => {
+        map.set(String(l.id), {
+          id: String(l.id), consecutivo: l.general.consecutivo, fecha: l.general.fechaVerificacion,
+          establecimiento: l.general.nombreEstablecimiento, inspectorId: l.inspector.id, inspectorNombre: l.inspector.nombre,
+          resultado: l.resultado || "Pendiente", estado: l.estado || "Borrador", driveFileId: l.driveFileId || "", pendienteSync: !!l.pendienteSync
+        });
+      });
+
+      let rows = Array.from(map.values());
+      if (fInsp) rows = rows.filter(r => String(r.inspectorId) === String(fInsp));
+      if (fRes) rows = rows.filter(r => r.resultado === fRes);
+      if (txt) rows = rows.filter(r => (r.consecutivo || "").toLowerCase().includes(txt) || (r.establecimiento || "").toLowerCase().includes(txt));
+      rows.sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
+
+      const tb = document.getElementById("tbody-inspecciones");
+      if (!rows.length) {
+        tb.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No hay verificaciones que coincidan.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = rows.map(r => {
+        const resCls = r.resultado === "Aprobado" ? "b-ok" : (r.resultado === "Condicionado" ? "b-warn" : (r.resultado === "No Aprobado" ? "b-bad" : "b-muted"));
+        const syncBadge = r.pendienteSync ? `<span class="badge b-warn">Pendiente Drive</span>` : (r.driveFileId ? `<span class="badge b-ok">En Drive</span>` : `<span class="badge b-muted">Solo local</span>`);
+        return `<tr>
+          <td><strong>${esc(r.consecutivo || r.id)}</strong></td>
+          <td>${esc(fmtDateCR(r.fecha))}</td>
+          <td>${esc(r.establecimiento || "-")}</td>
+          <td>${esc(r.inspectorNombre)}</td>
+          <td><span class="badge ${resCls}">${esc(r.resultado)}</span></td>
+          <td>${esc(r.estado)} ${syncBadge}</td>
+          <td><button class="btn btn-sm btn-primary" onclick="abrirInspeccion('${esc(r.id)}','${esc(r.driveFileId)}')">Abrir</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function irANuevaVerificacion() {
+      localStorage.removeItem("uvie_open_insp_id");
+      localStorage.removeItem("uvie_open_insp_drive");
+      const folders = window.parent?.workspaceFolders || [];
+      const target = folders.find(f => f.name === "Inspeccion-Activa");
+      if (target) window.parent.DriveManager.openWorkspaceFolder(target, null);
+    }
+
+    function abrirInspeccion(id, driveFileId) {
+      localStorage.setItem("uvie_open_insp_id", id);
+      localStorage.setItem("uvie_open_insp_drive", driveFileId || "");
+      const folders = window.parent?.workspaceFolders || [];
+      const target = folders.find(f => f.name === "Inspeccion-Activa");
+      if (target) window.parent.DriveManager.openWorkspaceFolder(target, null);
+    }
+
+    async function actualizarListaDrive() {
+      if (!state.cfg.url || !state.cfg.key) return toast("Configura URL y API_KEY en Configuracion-Logos");
+      const pill = document.getElementById("sync-status");
+      pill.textContent = "Sincronizando..."; pill.className = "badge b-muted";
+      try {
+        const qs = new URLSearchParams({ action: "initData", rol: state.currentUser.Rol, inspectorId: state.currentUser.Inspector_ID, key: state.cfg.key });
+        const r = await fetch(`${state.cfg.url}?${qs.toString()}`);
+        const data = await r.json();
+        if (!data.ok) throw new Error(data.error || "Error en Drive");
+        if (data.inspecciones) {
+          state.driveInspecciones = data.inspecciones;
+          localStorage.setItem(LS_DRIVE_INDEX, JSON.stringify(state.driveInspecciones));
+        }
+        renderInspectorFilter();
+        renderListaInspecciones();
+        pill.textContent = "Drive OK"; pill.className = "badge b-ok";
+        toast("Lista actualizada desde Google Drive");
+      } catch (e) {
+        pill.textContent = "Offline"; pill.className = "badge b-warn";
+        toast("Error: " + e.message, 4500);
+      }
+    }
+
+    (async function () {
+      state.localInspecciones = await idbGetAll();
+      renderInspectorFilter();
+      renderListaInspecciones();
+    })();
+  </script>
 </body>
 </html>
 

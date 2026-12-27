@@ -4,7 +4,123 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inspección Activa — UVIE OI-059</title>
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root {
+      --primary: #0f3d5e;
+      --primary-light: #1a5b8a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --bad: #b91c1c;
+      --bad-bg: #fee2e2;
+      --warn: #a16207;
+      --warn-bg: #fef9c3;
+      --yellow-item-bg: #fefce8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.4; }
+    .hidden { display: none !important; }
+    main.container { max-width: 1120px; margin: 16px auto; padding: 0 12px 60px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .card h2, .card h3, .card h4 { margin-top: 0; color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #334155; }
+    input[type="text"], input[type="date"], input[type="number"], input[type="email"], select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 13px; background: #fff;
+    }
+    textarea { resize: vertical; min-height: 60px; }
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text); padding: 8px 13px;
+      border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn-bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+    .btn-warn { background: #ca8a04; color: #fff; border-color: #ca8a04; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .b-muted { background: #e2e8f0; color: #475569; }
+
+    /* Checklist */
+    details.sec-box { background: #fff; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+    details.sec-box > summary {
+      background: #e2e8f0; padding: 11px 14px; font-weight: 700; color: var(--primary);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; list-style: none;
+    }
+    .sec-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .item-card { border: 1px solid var(--border); border-radius: 6px; padding: 10px; background: #fff; }
+    .item-card.is-yellow { background: var(--yellow-item-bg); border-color: #eab308; border-left: 5px solid #eab308; }
+    .item-card.is-yellow.is-nocumple { background: #fef2f2; border-color: #dc2626; border-left: 5px solid #dc2626; }
+    .item-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .item-info { flex: 1 1 320px; }
+    .item-code { font-weight: 800; color: var(--primary); margin-right: 6px; }
+    .item-ref { font-size: 11px; color: var(--muted); background: #f1f5f9; padding: 1px 6px; border-radius: 4px; }
+    .item-desc { margin-top: 4px; font-size: 13px; }
+    .tri-group { display: flex; gap: 4px; flex-shrink: 0; }
+    .tri-btn { border: 1px solid var(--border); background: #fff; padding: 7px 11px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .tri-btn.sel-cumple { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .tri-btn.sel-nocumple { background: var(--bad); color: #fff; border-color: var(--bad); }
+    .tri-btn.sel-na { background: #475569; color: #fff; border-color: #475569; }
+    .ev-box { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }
+    .ev-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin-top: 8px; }
+    .ev-card { border: 1px solid var(--border); border-radius: 6px; padding: 8px; background: #f8fafc; display: flex; flex-direction: column; gap: 6px; }
+    .ev-card img { max-width: 100%; max-height: 170px; object-fit: contain; border-radius: 4px; background: #fff; }
+    #toast { position: fixed; bottom: 18px; right: 18px; z-index: 999; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.25); display: none; }
+
+    @media (max-width: 768px) {
+      main.container { margin: 10px auto; padding: 0 8px 48px; }
+      .grid, .grid-2 { grid-template-columns: 1fr; }
+      input, select, textarea { font-size: 16px; min-height: 40px; }
+      .btn { min-height: 40px; }
+      .tri-group { width: 100%; }
+      .tri-btn { flex: 1; min-height: 38px; text-align: center; }
+    }
+
+    /* PRINT / PDF VIEW (CARTA HORIZONTAL + 10 CM CFIA) */
+    #preview-modal { position: fixed; inset: 0; background: rgba(15,23,42,.85); z-index: 200; overflow: auto; padding: 20px 12px; }
+    .preview-toolbar { max-width: 279mm; margin: 0 auto 12px; background: #fff; padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #print-area { width: 279mm; min-width: 279mm; margin: 0 auto; background: #fff; color: #000; padding: 10mm 104mm 10mm 10mm; box-shadow: 0 4px 20px rgba(0,0,0,.35); font-family: Arial, Helvetica, sans-serif; font-size: 9.5px; line-height: 1.25; position: relative; }
+    #print-area::after { content: "ESPACIO LIBRE 10 CM PARA SELLO CFIA (No se imprime)"; position: absolute; top: 10mm; right: 4mm; width: 96mm; bottom: 10mm; border: 1.5px dashed #94a3b8; border-radius: 4px; display: flex; align-items: center; justify-content: center; text-align: center; color: #64748b; font-size: 11px; font-weight: 700; pointer-events: none; padding: 10px; }
+    .pdf-header { width: 100%; border-collapse: collapse; margin-bottom: 7px; }
+    .pdf-header td { border: 1px solid #000; padding: 4px 5px; vertical-align: middle; }
+    .pdf-logo-cell { width: 92px; text-align: center; }
+    .pdf-logo-cell img { max-width: 86px; max-height: 52px; object-fit: contain; display: block; margin: 0 auto; }
+    .pdf-title-cell { text-align: center; font-weight: 700; font-size: 10.5px; }
+    .pdf-meta-cell { width: 112px; font-size: 9px; }
+    .pdf-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    .pdf-table th, .pdf-table td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+    .pdf-table th { background: #e5e7eb; font-weight: 700; text-align: left; }
+    .pdf-sec-title { background: #1e3a5f; color: #fff; font-weight: 700; padding: 3px 6px; margin-top: 6px; font-size: 10px; page-break-after: avoid; }
+    .pdf-row-yellow { background: #fef08a !important; }
+    .pdf-row-yellow-red { background: #fecaca !important; }
+    .pdf-ev-row td { background: #f9fafb; padding: 5px; }
+    .pdf-ev-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pdf-ev-item { width: calc(50% - 5px); border: 1px solid #9ca3af; padding: 4px; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+    .pdf-ev-item img { width: 100%; max-height: 140px; object-fit: contain; display: block; margin-bottom: 3px; }
+    .pdf-sign-box { border: 1px solid #000; height: 44px; margin-top: 3px; }
+    .pdf-glossary { font-size: 8.5px; color: #1f2937; margin-top: 8px; }
+    .pdf-glossary p { margin: 2px 0; }
+    .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+
+    @media print {
+      @page { size: letter landscape; margin: 10mm; }
+      body > *:not(#preview-modal) { display: none !important; }
+      #preview-modal { position: static; background: none; padding: 0; overflow: visible; }
+      .preview-toolbar { display: none !important; }
+      #print-area { width: 165mm !important; min-width: 0 !important; max-width: 165mm !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+      #print-area::after { display: none !important; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
 </head>
 <body>
   <main class="container">
@@ -96,7 +212,7 @@
         </div>
       </details>
 
-      <!-- 2–17 Checklist Dinámico -->
+      <!-- Secciones 2–17 Checklist Dinámico -->
       <div id="checklist-container"></div>
 
       <!-- Decisión Final -->
@@ -131,8 +247,656 @@
   </div>
 
   <div id="toast"></div>
-  <script src="uvie-core.js"></script>
-  <script src="main.js"></script>
+  <script>
+    const DEFAULT_TEMPLATE = {
+      versiones: { R01: "05", R02: "02", R03: "02" },
+      logoDataUrl: "",
+      logoEcaDataUrl: "",
+      secciones: [
+        { id: "2", titulo: "2. Documentación", items: [
+          { codigo: "2.1", ref: "RTCR 458:2011", desc: "Se cuenta con planos actualizados de la instalación eléctrica (incluye planos unifilares, planos de alarmas, etc)", amarillo: false },
+          { codigo: "2.2", ref: "RTCR 458:2011", desc: "Se cuenta con documentación adicional como memoria de cálculos, especificaciones, manuales de equipos, certificaciones de equipos, bitácora de mantenimiento, etc.", amarillo: false }
+        ]},
+        { id: "3", titulo: "3. Transformadores principales y Acometida", items: [
+          { codigo: "3.1", ref: "NFPA 70 450.11", desc: "Se cuenta con placa de datos en su lugar y tiene los datos completos y visibles", amarillo: false },
+          { codigo: "3.2", ref: "RTCR 458:2011", desc: "El transformador, componentes y conexiones están debidamente rotulados", amarillo: false },
+          { codigo: "3.3", ref: "RTCR 458:2011", desc: "El estado físico del transformador es adecuado, no presenta fugas, corrosión o daño físico", amarillo: false },
+          { codigo: "3.4", ref: "NFPA 70 450.6 450.10 450.41", desc: "El tranformador cumple con los requisitos de instalación establecidos en la normativa técnica", amarillo: false },
+          { codigo: "3.5", ref: "AR-NT-SUINAC", desc: "Los componentes de la acometida son Certificados según lo establecido por NFPA", amarillo: false },
+          { codigo: "3.6", ref: "AR-NT-SUINAC", desc: "La acometida cumple las disposiciones de altura y distanciamiento", amarillo: false },
+          { codigo: "3.7", ref: "AR-NT-SUINAC", desc: "Se cuenta con un medio de desconexión apropiado, ubicado adecuadamente y protegido contra la intemperie", amarillo: false },
+          { codigo: "3.8", ref: "AR-NT-SUINAC", desc: "El sistema de puesta a tierra es accesible para inspección, pruebas y mantenimiento.", amarillo: false }
+        ]},
+        { id: "4", titulo: "4. Sistema de puesta a Tierra", items: [
+          { codigo: "4.1", ref: "NFPA 70 250.52 AR-NT-SUINAC", desc: "El sistema de puesta a tierra cumple con los requisitos de la instalación establecidos en la normativa técnica", amarillo: false },
+          { codigo: "4.2", ref: "NFPA 70 250.66 250.64", desc: "El estado físico del sistema de puesta a tierra es el adecuado (no presenta evidencia de daño físico, corrosión o falso contacto)", amarillo: false },
+          { codigo: "4.3", ref: "NFPA 70 250.64 AR-NT-SUINAC", desc: "Los registros cumplen con las dimensiones y requerimientos constructivos y buen estado de conservación", amarillo: false },
+          { codigo: "4.4", ref: "NFPA 70 250.53 (A)(2) excepción", desc: "Cumple la medición de la puesta a tierra con el rango aceptable para este tipo de instalación", amarillo: false },
+          { codigo: "4.5", ref: "NFPA 70 250.4", desc: "Se cumple con que la intensidad de corriente en el conductor de puesta a tierra sea cero en cada conductor", amarillo: false },
+          { codigo: "4.6", ref: "NFPA 70 250.7", desc: "Se presenta continuidad entre los conductores de tierras y conexiones equipotenciales", amarillo: false }
+        ]},
+        { id: "5", titulo: "5. Sistemas contra descargas atmosféricas directas", items: [
+          { codigo: "5.1", ref: "RTCR 458:2011", desc: "Cumple la edificación con el requerimiento de contar con un sistema contra descargas atmosféricas.", amarillo: false },
+          { codigo: "5.2", ref: "RTCR 458:2011", desc: "Las condiciones, conexión y el estado de la instalación cumplen los requisitos", amarillo: false },
+          { codigo: "5.3", ref: "RTCR 458:2011", desc: "Cumple la malla de tierras con los valores requeridos para el correcto funcionamiento del sistema de descargas atmosféricas instalado", amarillo: false }
+        ]},
+        { id: "6", titulo: "6. Espacios físicos para los equipos y cuartos eléctricos", items: [
+          { codigo: "6.1", ref: "NFPA 70 110.26 (a), (e) y (f)", desc: "Se cumplen con los volúmenes de espacio de trabajo y espacios dedicados a equipos eléctricos", amarillo: false },
+          { codigo: "6.2", ref: "NFPA 70 110.26 (d)", desc: "Se cumplen los requisitos de acceso e iluminación para los cuartos eléctricos", amarillo: false }
+        ]},
+        { id: "7", titulo: "7. Transformadores de baja tensión", items: [
+          { codigo: "7.1", ref: "NFPA 70 450.2 450.11", desc: "La placa de datos se encuentra en su lugar y tiene los datos completos y visibles", amarillo: false },
+          { codigo: "7.2", ref: "NFPA 70 450.12", desc: "El transformador, componentes y conexiones están debidamente rotulados", amarillo: false },
+          { codigo: "7.3", ref: "NFPA 70 450.8", desc: "El estado físico del transformador es el adecuado, no presenta evidencia de corrosión o daño físico", amarillo: false },
+          { codigo: "7.4", ref: "NFPA 70 450.9 550.21", desc: "Cumple con los requisitos de montaje y ventilación", amarillo: false },
+          { codigo: "7.5", ref: "NFPA 70 240.3 240.21 450.3", desc: "El transformador cuenta con las protecciones y cables alimentadores adecuados", amarillo: false }
+        ]},
+        { id: "8", titulo: "8. Tableros y protecciones", items: [
+          { codigo: "8.1", ref: "NFPA 70 110.28 408.58", desc: "Las placas de datos del tablero se encuentran en su lugar y tienen los datos completos y visibles", amarillo: false },
+          { codigo: "8.2", ref: "NFPA 70 110.16 110.22 408.4", desc: "Cumple la rotulación del tablero con la información necesaria y suficiente para su operación segura", amarillo: false },
+          { codigo: "8.3", ref: "RTCR 458:2011", desc: "El estado físico exterior del tablero se encuentra en condiciones óptimas de seguridad y su correcta operación para las personas", amarillo: false },
+          { codigo: "8.4", ref: "RTCR 458:2011", desc: "El estado físico interior del tablero se encuentra en condiciones óptimas de seguridad y su correcta operación para las personas", amarillo: false },
+          { codigo: "8.5", ref: "NFPA 70 110.26 408.18", desc: "Cumple con los requisitos de montaje y ubicación", amarillo: false },
+          { codigo: "8.6", ref: "NFPA 70 310.120", desc: "Están los circuitos y tuberías correctamente identificados y rotulados", amarillo: false },
+          { codigo: "8.7", ref: "NFPA 70 250.4 250.8 408.22", desc: "Se cumple con el requisito de protección por falla a tierra en la instalación", amarillo: false },
+          { codigo: "8.8", ref: "NFPA 70 230.95 408.37", desc: "Se cumple con el requisito de instalar interruptores con protección de falla a tierra (GFCI) en zonas húmedas", amarillo: false },
+          { codigo: "8.9", ref: "NFPA 70 408.30", desc: "Los interruptores cumplen con la capacidad nominal de acuerdo a los cables. Es coincidente con la carga", amarillo: false },
+          { codigo: "8.10", ref: "NFPA 70 240.12 517.19", desc: "Se cumple con los requisitos de coordinación de protecciones", amarillo: false },
+          { codigo: "8.11", ref: "NFPA 70 250", desc: "Se presenta continuidad eléctrica entre barra de neutro y barra de tierra", amarillo: false },
+          { codigo: "8.12", ref: "NFPA 70 110.12(A) 408.7", desc: "Las aberturas no utilizadas se encuentran cerradas adecuadamente", amarillo: false },
+          { codigo: "8.13", ref: "NFPA 70 110.14", desc: "Los conductores se encuentran conectados en las terminales y empalmes de manera adecuada", amarillo: false }
+        ]},
+        { id: "9", titulo: "9. Conductores", items: [
+          { codigo: "9.1", ref: "NFPA 70 300.4", desc: "Se encuentran los conductores en buen estado de conservación", amarillo: false },
+          { codigo: "9.2", ref: "NFPA 70 210.5 215.12", desc: "Existen rotulación para identificación de conductores de fases, neutro y de tierras, clara y evidente", amarillo: false },
+          { codigo: "9.3", ref: "NFPA 70 300.3", desc: "Cumple la medición de resistencia de aislamiento de bajo voltaje en los de conductores de alimentadores y subalimentadores", amarillo: false },
+          { codigo: "9.4", ref: "NFPA 70 215 230 310", desc: "Los conductores están dimensionados de acuerdo a la carga", amarillo: false },
+          { codigo: "9.5", ref: "NFPA 70 400", desc: "Se usan las extensiones de manera correcta y son certificadas", amarillo: false }
+        ]},
+        { id: "10", titulo: "10. Canalizaciones, cajas de registro y de conexiones", items: [
+          { codigo: "10.1", ref: "NFPA 70 300.7", desc: "Cumplen los requisitos de accesibilidad y conservación las canalizaciones y registros de la instalación", amarillo: false },
+          { codigo: "10.2", ref: "NFPA 70 300.11", desc: "Están los soportes instalados y conservados de manera correcta", amarillo: false },
+          { codigo: "10.3", ref: "NFPA 70 300.4 300.5 300.10", desc: "Están las canalizaciones, conexiones y cajas de registro protegidas de daños mecánicos en los pasos de muros y suelos", amarillo: false },
+          { codigo: "10.4", ref: "NFPA 70 300.17", desc: "Cumplen las canalizaciones, cajas de registro y conexiones los requerimientos de dimensionado y llenado", amarillo: false },
+          { codigo: "10.5", ref: "NFPA 70 300.15", desc: "Cuenta con terminaciones adecuadas en las cajas de distribución", amarillo: false }
+        ]},
+        { id: "11", titulo: "11. Receptáculos y apagadores", items: [
+          { codigo: "11.1", ref: "NFPA 70 404 406", desc: "Las condiciones y el estado de la instalación cumple los requisitos", amarillo: false },
+          { codigo: "11.2", ref: "NFPA 70 404 406", desc: "El montaje de los accesorios eléctricos permite su operación de manera segura", amarillo: false },
+          { codigo: "11.3", ref: "NFPA 70 404 406", desc: "Corresponden los accesorios eléctricos al uso final que se les está dando", amarillo: false },
+          { codigo: "11.4", ref: "NFPA 70 210.8(B)", desc: "Los receptáculos cuentan con protección GFCI en lugares húmedos", amarillo: false }
+        ]},
+        { id: "12", titulo: "12. Motores", items: [
+          { codigo: "12.1", ref: "NFPA 70 430.6(A)(2)", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "12.2", ref: "NFPA 70 430.7", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "12.3", ref: "NFPA 70 430.10 430.11 430.12", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "12.4", ref: "NFPA 70 430.14", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "12.5", ref: "NFPA 70 430.6", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false }
+        ]},
+        { id: "13", titulo: "13. UPS", items: [
+          { codigo: "13.1", ref: "RTCR 458:2011", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "13.2", ref: "RTCR 458:2011", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "13.3", ref: "RTCR 458:2011", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "13.4", ref: "RTCR 458:2011", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "13.5", ref: "RTCR 458:2011", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false }
+        ]},
+        { id: "14", titulo: "14. Equipos de aire acondicionado y ventilación", items: [
+          { codigo: "14.1", ref: "NFPA 70 440.4", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "14.2", ref: "NFPA 70 440.5", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "14.3", ref: "NFPA 70 440", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "14.4", ref: "NFPA 70 440", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "14.5", ref: "NFPA 70 440.31 440.51 440.21", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false }
+        ]},
+        { id: "15", titulo: "15. Generador de emergencia", items: [
+          { codigo: "15.1", ref: "NFPA 70 445.11", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "15.2", ref: "NFPA 70 700.5", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "15.3", ref: "NFPA 70 445.12 445.14 445.15", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "15.4", ref: "NFPA 70 445.10", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "15.5", ref: "NFPA 70 700.6 445.12 445.13", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false },
+          { codigo: "15.6", ref: "NFPA 70 700.12", desc: "Cuenta con un sistema de corte automático de alimentación de combustible", amarillo: false }
+        ]},
+        { id: "16", titulo: "16. Sistemas de emergencia", items: [
+          { codigo: "16.1", ref: "RNPCIB", desc: "La instalación requiere de un sistema de incendios. En caso positivo, cuenta con este sistema", amarillo: false },
+          { codigo: "16.2", ref: "RNPCIB", desc: "La instalación requiere de un sistema de iluminación de emergencia. En caso positivo, cuenta con este sistema", amarillo: false },
+          { codigo: "16.3", ref: "RNPCIB", desc: "La instalación requiere de un sistema de rótulos de salida. En caso positivo, cuenta con este sistema", amarillo: false }
+        ]},
+        { id: "17", titulo: "17. Estaciones de servicio", items: [
+          { codigo: "17.1", ref: "NFPA 70 514.3 500.1", desc: "Confirme la aplicación del artículo 514 y la clasificación del área, clase, división o zona y grupo. Indíquelo en comentarios", amarillo: false },
+          { codigo: "17.2", ref: "NFPA 70 501.10 514.4 514.7 514.8", desc: "Verifique los métodos de cableado. Indique en comentarios", amarillo: false },
+          { codigo: "17.3", ref: "NFPA 70 501.15 514.9", desc: "Verifique que los sellos estén adecuadamente instalados. Indique en comentarios", amarillo: false },
+          { codigo: "17.4", ref: "NFPA 70 501.10", desc: "Verifique que las conexiones flexibles deben ser listadas y aprobadas para su uso según la clase.", amarillo: false },
+          { codigo: "17.5", ref: "NFPA 70 501.30", desc: "Verifique la puesta a tierra y unión según la clase", amarillo: false },
+          { codigo: "17.6", ref: "NFPA 70 514.11", desc: "Verifique que el circuito de emergencia y el desconectador principal desconecte todos los conductores", amarillo: false },
+          { codigo: "17.7", ref: "NFPA 70 501.140", desc: "Los cordones flexibles y tomacorrientes están aprobados", amarillo: false },
+          { codigo: "17.8", ref: "NFPA 70 501.150", desc: "Los sistemas de señalización, alarma, comunicación y control remoto cumplen la instalación", amarillo: false },
+          { codigo: "17.9", ref: "NFPA 70 501.130", desc: "Las luminarias son certificadas y cumplen para la clase y división donde se encuentran instaladas", amarillo: false }
+        ]}
+      ]
+    };
+
+    const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", PIN: "1234", Activo: "SI" }];
+    const LS_CFG = "uvie_cfg_v1", LS_TPL = "uvie_tpl_v1", LS_USERS = "uvie_users_v1", LS_DRIVE_INDEX = "uvie_drive_idx_v1";
+
+    let state = {
+      cfg: JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}'),
+      template: JSON.parse(localStorage.getItem(LS_TPL) || "null") || structuredClone(DEFAULT_TEMPLATE),
+      inspectores: JSON.parse(localStorage.getItem(LS_USERS) || "null") || structuredClone(DEFAULT_INSPECTORES),
+      currentUser: null,
+      activeInsp: null
+    };
+    state.currentUser = state.inspectores[0] || DEFAULT_INSPECTORES[0];
+
+    let dbPromise = null;
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open("UVIE_OI059_DB", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("inspecciones")) db.createObjectStore("inspecciones", { keyPath: "id" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+    async function idbPut(obj) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("inspecciones", "readwrite");
+        tx.objectStore("inspecciones").put(obj);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+    async function idbGet(id) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("inspecciones", "readonly");
+        const req = tx.objectStore("inspecciones").get(id);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    function toast(msg, ms = 3200) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    }
+    function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `\${p[2]}/\({p[1]}/\){p[0].slice(-2)}` : iso; }
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+    function compressImage(file, maxW = 1000, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject; img.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+
+    const FIELD_MAP = [
+      ["f-consecutivo","consecutivo"],["f-fechaVerificacion","fechaVerificacion"],["f-fechaEmision","fechaEmision"],
+      ["f-fechaFinalizacion","fechaFinalizacion"],["f-nombreEstablecimiento","nombreEstablecimiento"],
+      ["f-razonSocial","razonSocial"],["f-cedulaJuridica","cedulaJuridica"],["f-representanteLegal","representanteLegal"],
+      ["f-cedulaIdentidad","cedulaIdentidad"],["f-telefono","telefono"],["f-correo","correo"],["f-catastro","catastro"],
+      ["f-tipoActividad","tipoActividad"],["f-tipoUso","tipoUso"],["f-tamanoEmpresa","tamanoEmpresa"],
+      ["f-coordNorte","coordNorte"],["f-coordEste","coordEste"],["f-provincia","provincia"],["f-canton","canton"],
+      ["f-distrito","distrito"],["f-direccionExacta","direccionExacta"],["f-anioConstruccion","anioConstruccion"],
+      ["f-capacidadKVA","capacidadKVA"],["f-tensionServicio","tensionServicio"],["f-tensionUtilizada","tensionUtilizada"],
+      ["f-empresaDistribuidora","empresaDistribuidora"],["f-nise","nise"],["f-numMedidor","numMedidor"],
+      ["f-numPermisoMS","numPermisoMS"],["f-ciiu","ciiu"],["f-riesgoMS","riesgoMS"],["f-sitio100","sitio100"],
+      ["f-areasPeligrosas","areasPeligrosas"],["f-fechaUltVer","fechaUltVer"],["f-profUltVer","profUltVer"],
+      ["f-carneUltVer","carneUltVer"],["f-profDiseno","profDiseno"],["f-carneDiseno","carneDiseno"],
+      ["f-profConstruccion","profConstruccion"],["f-carneConstruccion","carneConstruccion"],
+      ["f-comentariosProf","comentariosProf"],["f-epp","epp"],["f-otrasMedidas","otrasMedidas"],
+      ["f-equiposMedicion","equiposMedicion"],["f-herramientas","herramientas"],["f-reqEmpresa","reqEmpresa"],
+      ["f-acompanante","acompanante"],["f-procedimiento","procedimiento"],
+      ["f-comentariosSeguridad","comentariosSeguridad"],["f-desviaciones","desviaciones"]
+    ];
+
+    function nuevaInspeccion() {
+      localStorage.removeItem("uvie_open_insp_id");
+      localStorage.removeItem("uvie_open_insp_drive");
+      const u = state.currentUser;
+      const tplSnap = structuredClone(state.template);
+      state.activeInsp = {
+        id: "INSP-" + Date.now(),
+        driveFileId: "",
+        pendienteSync: true,
+        estado: "Borrador",
+        resultado: "Pendiente",
+        versionesUsadas: { ...tplSnap.versiones },
+        plantillaSnapshot: tplSnap,
+        inspector: { id: u.Inspector_ID, nombre: u.Nombre, carne: u.Carne, capdee: u.CAPDEE },
+        general: {
+          consecutivo: "UVIE-OI-059-", fechaVerificacion: todayISO(), fechaEmision: todayISO(), fechaFinalizacion: todayISO(),
+          nombreEstablecimiento: "", razonSocial: "", cedulaJuridica: "", representanteLegal: "", cedulaIdentidad: "",
+          telefono: "", correo: "", catastro: "", tipoActividad: "", tipoUso: "Comercial", tamanoEmpresa: "Pequeña",
+          coordNorte: "", coordEste: "", provincia: "", canton: "", distrito: "", direccionExacta: "",
+          anioConstruccion: "", capacidadKVA: "", tensionServicio: "", tensionUtilizada: "120/240",
+          empresaDistribuidora: "", nise: "", numMedidor: "", numPermisoMS: "", ciiu: "", riesgoMS: "",
+          sitio100: "No", areasPeligrosas: "Si", fechaUltVer: "", profUltVer: "", carneUltVer: "",
+          profDiseno: "", carneDiseno: "", profConstruccion: "", carneConstruccion: "", comentariosProf: "",
+          epp: "Chaleco reflectivo, zapatos de seguridad, casco", otrasMedidas: "Ninguna",
+          equiposMedicion: "Telurómetro de gancho (ETCR 2100A+), Multímetro (Amprobe 330), Medidor de polaridad (Klein Tools RT310)",
+          herramientas: "Destornilladores, llaves rachet, taladro (destornillador), entre otras",
+          reqEmpresa: "No aplica", acompanante: "",
+          procedimiento: `Procedimiento establecido DI-PP-15 Procedimiento para la verificación de sistemas eléctricos V\${tplSnap.versiones.R01}`,
+          comentariosSeguridad: "", desviaciones: ""
+        },
+        seccionesObs: {},
+        items: {}
+      };
+      document.getElementById("checklist-container").innerHTML = "";
+      cargarFormularioInspeccion();
+    }
+
+    function cargarFormularioInspeccion() {
+      const insp = state.activeInsp;
+      const g = insp.general;
+      document.getElementById("ed-titulo").textContent = `\({g.consecutivo \vert{}\vert{} insp.id} ·\){g.nombreEstablecimiento || "Sin establecimiento"}`;
+      document.getElementById("ed-ver-badge").textContent = `R01 v\${insp.versionesUsadas.R01} | R02 v\({insp.versionesUsadas.R02} \vert{} R03 v\){insp.versionesUsadas.R03}`;
+      FIELD_MAP.forEach(([domId, key]) => { document.getElementById(domId).value = g[key] ?? ""; });
+      document.getElementById("f-verificadorNombre").value = insp.inspector.nombre || "";
+      document.getElementById("f-verificadorCarne").value = insp.inspector.carne || "";
+      document.getElementById("f-verificadorCapdee").value = insp.inspector.capdee || "";
+      document.getElementById("f-resultado").value = insp.resultado || "Pendiente";
+      actualizarBotonesResultado();
+      renderChecklist();
+    }
+
+    function leerCamposGeneralesAlEstado() {
+      const insp = state.activeInsp;
+      const g = insp.general;
+      FIELD_MAP.forEach(([domId, key]) => { g[key] = document.getElementById(domId).value; });
+      insp.inspector.carne = document.getElementById("f-verificadorCarne").value;
+      insp.inspector.capdee = document.getElementById("f-verificadorCapdee").value;
+      insp.resultado = document.getElementById("f-resultado").value;
+    }
+
+    function actualizarBotonesResultado() {
+      const res = document.getElementById("f-resultado").value;
+      if (state.activeInsp) state.activeInsp.resultado = res;
+      document.getElementById("btn-pdf-r02").disabled = (res !== "Aprobado");
+      document.getElementById("btn-pdf-r03").disabled = (res !== "Condicionado" && res !== "No Aprobado");
+    }
+
+    function renderChecklist() {
+      const insp = state.activeInsp;
+      const tpl = insp.plantillaSnapshot || state.template;
+      const cont = document.getElementById("checklist-container");
+      const scrollY = window.scrollY;
+      const abiertas = new Set(Array.from(cont.querySelectorAll("details.sec-box[open]")).map(el => el.getAttribute("data-sec")));
+      if (cont.children.length === 0 && tpl.secciones.length) abiertas.add(String(tpl.secciones[0].id));
+
+      cont.innerHTML = tpl.secciones.map(sec => {
+        const itemsHtml = sec.items.map(it => {
+          const st = insp.items[it.codigo] || { estado: "", evidencias: [] };
+          const yCls = it.amarillo ? "is-yellow" : "";
+          const ncCls = (it.amarillo && st.estado === "NO Cumple") ? "is-nocumple" : "";
+          const evHtml = (st.evidencias || []).map((ev, idx) => `
+            <div class="ev-card">
+              \${ev.dataUrl ? `<img src="${ev.dataUrl}" alt="Evidencia">` : ""}
+              <textarea placeholder="Explicación técnica de la evidencia (esc(it.codigo))..." oninput="updEvText('{esc(it.codigo)}',idx,this.value)">{esc(ev.texto || "")}</textarea>
+              <button class="btn btn-sm btn-bad" type="button" onclick="delEv('esc(it.codigo)',{idx})">Eliminar evidencia</button>
+            </div>
+          `).join("");
+
+          return `<div class="item-card \${yCls} ncCls" id="card-{esc(it.codigo)}">
+            <div class="item-head">
+              <div class="item-info">
+                <span class="item-code">\${esc(it.codigo)}</span>
+                <span class="item-ref">\({esc(it.ref)}</span>\){it.amarillo ? `<span class="badge b-warn">Referencia Amarilla</span>` : ""}
+                <div class="item-desc">\${esc(it.desc)}</div>
+              </div>
+              <div class="tri-group">
+                <button type="button" class="tri-btn st.estado==='Cumple'?'sel-cumple':''" onclick="setItemState('{esc(it.codigo)}','Cumple')">Cumple</button>
+                <button type="button" class="tri-btn st.estado==='NO Cumple'?'sel-nocumple':''" onclick="setItemState('{esc(it.codigo)}','NO Cumple')">NO Cumple</button>
+                <button type="button" class="tri-btn st.estado==='N/A'?'sel-na':''" onclick="setItemState('{esc(it.codigo)}','N/A')">N/A</button>
+              </div>
+            </div>
+            <div class="ev-box">
+              <label class="btn btn-sm" style="cursor:pointer;">
+                + Foto / Evidencia en ítem \${esc(it.codigo)}
+                <input type="file" accept="image/*" capture="environment" multiple style="display:none;" onchange="addFotosItem('\${esc(it.codigo)}', this)">
+              </label>
+              <button type="button" class="btn btn-sm" onclick="addNotaEv('\${esc(it.codigo)}')">+ Solo nota técnica</button>
+              <div class="ev-list">\${evHtml}</div>
+            </div>
+          </div>`;
+        }).join("");
+
+        const obsVal = insp.seccionesObs[sec.id] || "";
+        const isOpen = abiertas.has(String(sec.id)) ? "open" : "";
+        return `<details class="sec-box" data-sec="esc(sec.id)" {isOpen}>
+          <summary><span>\${esc(sec.titulo)}</span><span>▼</span></summary>
+          <div class="sec-body">
+            \${itemsHtml}
+            <label class="field">Observaciones de la sección \${esc(sec.id)}
+              <textarea oninput="state.activeInsp.seccionesObs['\({esc(sec.id)}']=this.value">\){esc(obsVal)}</textarea>
+            </label>
+          </div>
+        </details>`;
+      }).join("");
+
+      window.scrollTo(0, scrollY);
+    }
+
+    function setItemState(codigo, val) {
+      if (!state.activeInsp.items[codigo]) state.activeInsp.items[codigo] = { estado: "", evidencias: [] };
+      state.activeInsp.items[codigo].estado = val;
+      renderChecklist();
+    }
+
+    async function addFotosItem(codigo, input) {
+      if (!input.files || !input.files.length) return;
+      if (!state.activeInsp.items[codigo]) state.activeInsp.items[codigo] = { estado: "", evidencias: [] };
+      toast("Procesando imagen...");
+      for (const file of input.files) {
+        const dataUrl = await compressImage(file, 1000, 0.72);
+        state.activeInsp.items[codigo].evidencias.push({ dataUrl, texto: "", driveSaved: false });
+      }
+      input.value = "";
+      renderChecklist();
+      toast("Evidencia agregada al ítem " + codigo);
+    }
+
+    function addNotaEv(codigo) {
+      if (!state.activeInsp.items[codigo]) state.activeInsp.items[codigo] = { estado: "", evidencias: [] };
+      state.activeInsp.items[codigo].evidencias.push({ dataUrl: "", texto: "", driveSaved: false });
+      renderChecklist();
+    }
+    function updEvText(codigo, idx, val) { state.activeInsp.items[codigo].evidencias[idx].texto = val; }
+    function delEv(codigo, idx) { state.activeInsp.items[codigo].evidencias.splice(idx, 1); renderChecklist(); }
+
+    async function guardarInspeccionActual(finalizar) {
+      if (!state.activeInsp) return;
+      leerCamposGeneralesAlEstado();
+      if (finalizar && state.activeInsp.resultado === "Pendiente") {
+        return toast("Selecciona el Resultado Final antes de finalizar.");
+      }
+      state.activeInsp.estado = finalizar ? "Finalizado" : "Borrador";
+      state.activeInsp.pendienteSync = true;
+      await idbPut(state.activeInsp);
+      toast(finalizar ? "Guardado localmente. Sincronizando con Drive..." : "Borrador guardado en el dispositivo.");
+      if (finalizar && state.cfg.url && state.cfg.key) {
+        try {
+          const r = await fetch(state.cfg.url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "saveInspeccion",
+              key: state.cfg.key,
+              inspeccion: state.activeInsp,
+              usuario: state.currentUser.Nombre,
+              rol: state.currentUser.Rol
+            })
+          });
+          const res = await r.json();
+          if (!res.ok) throw new Error(res.error || "Error guardando en Drive");
+          state.activeInsp.driveFileId = res.fileId;
+          state.activeInsp.pendienteSync = false;
+          await idbPut(state.activeInsp);
+          toast("Sincronizado con Google Drive ✓");
+        } catch (e) {
+          toast("Guardado local; error al sincronizar Drive: " + e.message, 4500);
+        }
+      }
+    }
+
+    /* PDF GENERATION (R01, R02, R03) */
+    function abrirPreviewPDF(tipo) {
+      leerCamposGeneralesAlEstado();
+      const insp = state.activeInsp;
+      if (tipo === "R02" && insp.resultado !== "Aprobado") return toast("R02 (Certificado) solo aplica cuando el resultado es Aprobado.");
+      if (tipo === "R03" && insp.resultado !== "Condicionado" && insp.resultado !== "No Aprobado") return toast("R03 (Boleta) solo aplica cuando el resultado es Condicionado o No Aprobado.");
+      const area = document.getElementById("print-area");
+      if (tipo === "R01") area.innerHTML = renderHTML_R01(insp);
+      if (tipo === "R02") area.innerHTML = renderHTML_R02(insp);
+      if (tipo === "R03") area.innerHTML = renderHTML_R03(insp);
+      document.getElementById("preview-title").textContent = `Vista Previa tipo - {insp.general.consecutivo || ""}`;
+      document.getElementById("preview-modal").classList.remove("hidden");
+    }
+    function cerrarPreview() { document.getElementById("preview-modal").classList.add("hidden"); }
+
+    function pdfHeaderHTML(titulo, codigo, version) {
+      const snap = state.activeInsp.plantillaSnapshot || {};
+      const logoEmp = snap.logoDataUrl || state.template.logoDataUrl || "";
+      const logoEca = snap.logoEcaDataUrl || state.template.logoEcaDataUrl || "";
+      const ecaCell = logoEca ? `<td class="pdf-logo-cell"><img src="\${logoEca}" alt="Logo ECA"></td>` : "";
+      return `<table class="pdf-header"><tr>
+        <td class="pdf-logo-cell">\${logoEmp ? `<img src="${logoEmp}" alt="Logo Empresa">` : `<span style="color:#9ca3af;">LOGO</span>`}</td>
+        <td class="pdf-title-cell">\({esc(titulo)}<br>Decreto Ejecutivo N° 36979 MEIC - RTCR 458:2011</td>\){ecaCell}
+        <td class="pdf-meta-cell"><strong>Versión:</strong> esc(version)<br><strong>Código:</strong> {esc(codigo)}</td>
+      </tr></table>`;
+    }
+
+    function renderHTML_R01(insp) {
+      const g = insp.general;
+      const tpl = insp.plantillaSnapshot || state.template;
+      const v = insp.versionesUsadas.R01 || tpl.versiones.R01;
+
+      let html = pdfHeaderHTML("Informe de la condición de la instalación eléctrica", "DI-PP-15-R01", v);
+      html += `<div class="pdf-sec-title">1. Datos Generales</div>
+      <table class="pdf-table">
+        <tr><td><strong>Consecutivo:</strong></td><td colspan="3">${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Fecha verificación:</strong></td><td>${esc(fmtDateCR(g.fechaVerificacion))}</td><td><strong>Fecha emisión:</strong></td><td>${esc(fmtDateCR(g.fechaEmision))}</td></tr>
+        <tr><td><strong>Nombre del verificador:</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+        <tr><td><strong>Nombre establecimiento:</strong></td><td colspan="3">${esc(g.nombreEstablecimiento)}</td></tr>
+        <tr><td><strong>Razón Social:</strong></td><td>${esc(g.razonSocial)}</td><td><strong>Cédula jurídica:</strong></td><td>${esc(g.cedulaJuridica)}</td></tr>
+        <tr><td><strong>Representante legal:</strong></td><td>${esc(g.representanteLegal)}</td><td><strong>Cédula identidad:</strong></td><td>${esc(g.cedulaIdentidad)}</td></tr>
+        <tr><td><strong>Teléfono:</strong></td><td>${esc(g.telefono)}</td><td><strong>Correo electrónico:</strong></td><td>${esc(g.correo)}</td></tr>
+        <tr><td><strong>N° de catastro:</strong></td><td>${esc(g.catastro)}</td><td><strong>Tipo de actividad:</strong></td><td>${esc(g.tipoActividad)}</td></tr>
+        <tr><td><strong>Tipo de Uso:</strong></td><td>${esc(g.tipoUso)}</td><td><strong>Tamaño Empresa (Ley 8262):</strong></td><td>${esc(g.tamanoEmpresa)}</td></tr>
+        <tr><td><strong>Coordenadas Geográficas:</strong></td><td colspan="3">Norte: ${esc(g.coordNorte)} &nbsp;&nbsp;|&nbsp;&nbsp; Este: ${esc(g.coordEste)}</td></tr>
+        <tr><td><strong>Provincia / Cantón / Distrito:</strong></td><td colspan="3">${esc(g.provincia)} / ${esc(g.canton)} / ${esc(g.distrito)}</td></tr>
+        <tr><td><strong>Dirección exacta:</strong></td><td colspan="3">${esc(g.direccionExacta)}</td></tr>
+        <tr><td><strong>Año construcción/remodelación:</strong></td><td>${esc(g.anioConstruccion)}</td><td><strong>Capacidad instalada (kVA):</strong></td><td>${esc(g.capacidadKVA)}</td></tr>
+        <tr><td><strong>Tensión de servicio (kV):</strong></td><td>${esc(g.tensionServicio)}</td><td><strong>Tensión utilizada (V):</strong></td><td>${esc(g.tensionUtilizada)}</td></tr>
+      </table>
+      <table class="pdf-table">
+        <tr><th colspan="4">Detalle del permiso de funcionamiento del Ministerio de Salud</th></tr>
+        <tr><td><strong>N° Permiso:</strong></td><td>${esc(g.numPermisoMS)}</td><td><strong>Código CIIU (M.S.):</strong></td><td>${esc(g.ciiu)}</td></tr>
+        <tr><td><strong>Clasificación de riesgo:</strong></td><td>${esc(g.riesgoMS)}</td><td><strong>Reunión >=100 / Áreas Pelig.:</strong></td><td>100+: ${esc(g.sitio100)} | Pelig.: ${esc(g.areasPeligrosas)}</td></tr>
+        <tr><th colspan="4">Detalle de Profesionales registrados en la obra eléctrica</th></tr>
+        <tr><td><strong>Última verificación (${esc(g.fechaUltVer)}):</strong></td><td>${esc(g.profUltVer)}</td><td><strong>Carné:</strong></td><td>${esc(g.carneUltVer)}</td></tr>
+        <tr><td><strong>Profesional de diseño:</strong></td><td>${esc(g.profDiseno)}</td><td><strong>Carné:</strong></td><td>${esc(g.carneDiseno)}</td></tr>
+        <tr><td><strong>Profesional de construcción:</strong></td><td>${esc(g.profConstruccion)}</td><td><strong>Carné:</strong></td><td>${esc(g.carneConstruccion)}</td></tr>
+        <tr><td><strong>Comentarios:</strong></td><td colspan="3">${esc(g.comentariosProf)}</td></tr>
+        <tr><th colspan="4">EPP, Equipos de medición y Procedimiento</th></tr>
+        <tr><td><strong>EPP:</strong></td><td>${esc(g.epp)}</td><td><strong>Otras medidas:</strong></td><td>${esc(g.otrasMedidas)}</td></tr>
+        <tr><td><strong>Equipos:</strong></td><td colspan="3">${esc(g.equiposMedicion)}</td></tr>
+        <tr><td><strong>Herramientas:</strong></td><td colspan="3">${esc(g.herramientas)}</td></tr>
+        <tr><td><strong>Req. reglamentación empresa:</strong></td><td>${esc(g.reqEmpresa)}</td><td><strong>Persona que acompañó:</strong></td><td>${esc(g.acompanante)}</td></tr>
+        <tr><td><strong>Desviaciones o hallazgos:</strong></td><td colspan="3">${esc(g.desviaciones)}</td></tr>
+        <tr><td><strong>Métodos y Procedimientos:</strong></td><td colspan="3">${esc(g.procedimiento)}</td></tr>
+      </table>`;
+
+      tpl.secciones.forEach(sec => {
+        html += `<div class="pdf-sec-title">${esc(sec.titulo)}</div>
+        <table class="pdf-table">
+          <thead><tr><th style="width:36px;">Ítem</th><th style="width:105px;">Artículo de decreto</th><th>Aspectos a evaluar</th><th style="width:42px;text-align:center;">Cumple</th><th style="width:48px;text-align:center;">NO Cumple</th><th style="width:36px;text-align:center;">N/A</th></tr></thead>
+          <tbody>`;
+        sec.items.forEach(it => {
+          const st = insp.items[it.codigo] || { estado: "", evidencias: [] };
+          const rowCls = it.amarillo ? (st.estado === "NO Cumple" ? "pdf-row-yellow-red" : "pdf-row-yellow") : "";
+          html += `<tr class="${rowCls}">
+            <td><strong>${esc(it.codigo)}</strong></td>
+            <td>${esc(it.ref)}</td>
+            <td>${esc(it.desc)}</td>
+            <td style="text-align:center;"><strong>${st.estado==='Cumple'?'X':''}</strong></td>
+            <td style="text-align:center;"><strong>${st.estado==='NO Cumple'?'X':''}</strong></td>
+            <td style="text-align:center;"><strong>${st.estado==='N/A'?'X':''}</strong></td>
+          </tr>`;
+          if (st.evidencias && st.evidencias.length) {
+            html += `<tr class="pdf-ev-row"><td colspan="6">
+              <strong>Evidencia Ítem ${esc(it.codigo)}:</strong>
+              <div class="pdf-ev-grid" style="margin-top:4px;">
+                ${st.evidencias.map((ev, i) => `<div class="pdf-ev-item">
+                  ${ev.dataUrl ? `<img src="${ev.dataUrl}">` : ""}
+                  <div><strong>Evidencia ${i+1}:</strong> ${esc(ev.texto || "Sin descripción")}</div>
+                </div>`).join("")}
+              </div>
+            </td></tr>`;
+          }
+        });
+        html += `<tr><td colspan="6"><strong>Observaciones:</strong> ${esc(insp.seccionesObs[sec.id] || "")}</td></tr>
+        </tbody></table>`;
+      });
+
+      html += `<div class="avoid-break" style="margin-top:8px;">
+        <table class="pdf-table">
+          <tr>
+            <th style="width:130px;">RESULTADO</th>
+            <td style="text-align:center;">Aprobado: <strong>[${insp.resultado==='Aprobado'?'X':' '}]</strong></td>
+            <td style="text-align:center;">Condicionado: <strong>[${insp.resultado==='Condicionado'?'X':' '}]</strong></td>
+            <td style="text-align:center;">No Aprobado: <strong>[${insp.resultado==='No Aprobado'?'X':' '}]</strong></td>
+          </tr>
+          <tr><td><strong>Nombre del Verificador</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+          <tr><td><strong>Carné del profesional</strong></td><td>${esc(insp.inspector.carne)}</td><td><strong>Número de CAPDEE</strong></td><td>${esc(insp.inspector.capdee)}</td></tr>
+          <tr><td><strong>Firma</strong></td><td colspan="3"><div class="pdf-sign-box"></div></td></tr>
+        </table>
+        <p style="font-size:8.5px;margin:4px 0;"><strong>Nota:</strong> 1- Los items marcados de color amarillo son numerales del RTCR 458:2011 los cuales al marcar en la verificación "NO Cumple" automáticamente condiciona la inspección como "NO APROBADA". Si marca con una x la casilla de "No Cumple" automáticamente se cambia a color rojo. 2- En caso de que la verificación de las instalaciones eléctricas de como resultado "NO Aprobado", significa que no podrá renovar su Permiso Sanitario de Funcionamiento, hasta tanto no corrija dichos incumplimientos.</p>
+      </div>
+      <div class="pdf-glossary">
+        <strong>Glosario</strong>
+        <p><strong>1. Planos de eléctricos actualizados:</strong> Son los planos actualizados usados para el diseño y construcción de la instalación eléctrica del inmueble. Considera plantas de distribución de tomacorrientes, salidas especiales, áreas clasificadas, telecomunicaciones, iluminación normal, iluminación de emergencia, alarma de incendio, sistema de control, puesta a tierra, protección contra descargas atmosféricas, entre otros.</p>
+        <p><strong>2. Diagramas unifilares:</strong> Es una representación de los componentes y sus interacciones de un determinado sistema, donde se muestran características relevantes y la identificación en forma única de sus componentes.</p>
+        <p><strong>3. Verificación:</strong> Entiéndase verificación como la constatación ocular o comprobación mediante muestreo, medición, prueba de laboratorio o análisis de documentos, que se lleva a cabo para evaluar la conformidad de la instalación eléctrica con el Código Eléctrico de Costa Rica para la seguridad de la vida y la propiedad.</p>
+        <p><strong>4. Memoria de cálculo:</strong> Documento que muestra los criterios básicos de dimensionamiento de equipos, tableros, conductores, canalizaciones, cuarto de eléctricos, longitud de circuitos, etc., siguiendo las disposiciones del Código Eléctrico.</p>
+        <p><strong>5. Instalación eléctrica de “Peligro inminente” o de “Alto riesgo”:</strong> Con base al Anexo B del Decreto Ejecutivo 36979-MEIC y sus reformas, cuando carezca de las medidas de protección frente a condiciones tales como ausencia de electricidad en instalación de atención médica, arco eléctrico, contacto directo e indirecto, cortocircuitos, tensión de paso y contacto, rayo o sobrecarga, entre otros.</p>
+        <p><strong>6. Norma vigente:</strong> Basada en la norma NFPA 70 NEC vigente al momento de la construcción de la obra eléctrica según el Artículo 1 del Decreto Ejecutivo 36979-MEIC.</p>
+        <p><strong>7. Resultado aprobado:</strong> El profesional valida con seguridad razonable que la instalación eléctrica, materiales y equipos no presentan un riesgo para las personas ni para la propiedad.</p>
+        <p><strong>8. Resultado condicionado:</strong> Las instalaciones eléctricas, materiales y equipos presentan algún riesgo subsanable en un plazo de implementación de acuerdo con el artículo 5.2.8 del Decreto Ejecutivo 36979-MEIC.</p>
+        <p><strong>9. Resultado no aprobado:</strong> Incumple alguno de los numerales señalados en el artículo 5.2.3, 5.2.5.2 o 5.2.6.2 del Anexo C o presentan un “Peligro inminente” o “Alto riesgo” conforme al Anexo B del Decreto mencionado.</p>
+      </div>`;
+      return html;
+    }
+
+    function renderHTML_R02(insp) {
+      const g = insp.general;
+      const v = insp.versionesUsadas.R02 || "02";
+      const ff = (g.fechaFinalizacion || "").split("-");
+      const dia = ff[2] || "", mes = ff[1] || "", anio = ff[0] || "";
+
+      return pdfHeaderHTML("Certificado de conformidad de la verificación de la instalación eléctrica", "DI-PP-15-R02", v) + `
+      <div class="pdf-sec-title">Datos del establecimiento</div>
+      <table class="pdf-table">
+        <tr><td><strong>Consecutivo:</strong></td><td colspan="3">${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Fecha de verificación:</strong></td><td>${esc(fmtDateCR(g.fechaVerificacion))}</td><td><strong>Fecha de emisión:</strong></td><td>${esc(fmtDateCR(g.fechaEmision))}</td></tr>
+        <tr><td><strong>Nombre establecimiento:</strong></td><td colspan="3">${esc(g.nombreEstablecimiento)}</td></tr>
+        <tr><td><strong>Razón Social:</strong></td><td>${esc(g.razonSocial)}</td><td><strong>Cédula jurídica:</strong></td><td>${esc(g.cedulaJuridica)}</td></tr>
+        <tr><td><strong>Código CIIU:</strong></td><td>${esc(g.ciiu)}</td><td><strong>Tamaño empresa (ley 8262):</strong></td><td>Grande [${g.tamanoEmpresa==='Grande'?'X':' '}] &nbsp; Mediana [${g.tamanoEmpresa==='Mediana'?'X':' '}] &nbsp; Pequeña [${g.tamanoEmpresa==='Pequeña'?'X':' '}]</td></tr>
+      </table>
+      <div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
+      <table class="pdf-table">
+        <tr>
+          <td style="width:95px;text-align:center;vertical-align:middle;font-weight:700;background:#dcfce7;">[X] Aprobado</td>
+          <td>Esta Unidad de Verificación (UVIE) a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que la instalación eléctrica, materiales y equipos no presentan un riesgo para las personas ni para la propiedad conforme a lo establecido en el decreto mencionado. Por lo tanto, da como APROBADO el informe de verificación de la instalación eléctrica. Este Organismo de Inspección debidamente acreditado emite este certificado de conformidad en cumplimiento a lo estipulado en el artículo 5.2.4.2 del Decreto Ejecutivo No. 36979-MEIC con sus reformas y la norma INTE/ISO 17020.</td>
+        </tr>
+      </table>
+      <table class="pdf-table">
+        <tr><th colspan="2">Datos de la instalación</th><th colspan="2">Datos del permiso sanitario de funcionamiento</th></tr>
+        <tr><td><strong>Empresa distribuidora:</strong></td><td>${esc(g.empresaDistribuidora)}</td><td><strong>Número de permiso sanitario:</strong></td><td>${esc(g.numPermisoMS)}</td></tr>
+        <tr><td><strong>NISE/Contrato:</strong></td><td>${esc(g.nise)}</td><td><strong>Sitio de reunión para 100 o más personas:</strong></td><td>Sí: [${g.sitio100==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.sitio100==='No'?'X':' '}]</td></tr>
+        <tr><td><strong>Número medidor:</strong></td><td>${esc(g.numMedidor)}</td><td><strong>Contiene áreas peligrosas:</strong></td><td>Sí: [${g.areasPeligrosas==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.areasPeligrosas==='No'?'X':' '}]</td></tr>
+        <tr><td colspan="4"><strong>Capacidad instalada (kVA):</strong> ${esc(g.capacidadKVA)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión de servicio (kV):</strong> ${esc(g.tensionServicio)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión utilizada (V):</strong> ${esc(g.tensionUtilizada)}</td></tr>
+        <tr><td><strong>Fecha de finalización de la verificación:</strong></td><td colspan="3">Día: ${esc(dia)} &nbsp;&nbsp; Mes: ${esc(mes)} &nbsp;&nbsp; Año: ${esc(anio)}</td></tr>
+        <tr><td><strong>Nombre de la unidad de verificación eléctrica:</strong></td><td colspan="3">Organismo de inspección de la Cámara de Empresarios del Combustible</td></tr>
+        <tr><td><strong>Identificación del Organismo de inspección:</strong></td><td>OI-059</td><td><strong>Consecutivo del proyecto (UVIE):</strong></td><td>${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Nombre del profesional responsable:</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+        <tr><td><strong>Número de carné:</strong></td><td>${esc(insp.inspector.carne)}</td><td><strong>Número CAPDEE:</strong></td><td>${esc(insp.inspector.capdee)}</td></tr>
+        <tr><td><strong>Firma del profesional responsable (después del sello CFIA):</strong></td><td colspan="3"><div class="pdf-sign-box"></div></td></tr>
+      </table>`;
+    }
+
+    function renderHTML_R03(insp) {
+      const g = insp.general;
+      const v = insp.versionesUsadas.R03 || "02";
+      const isCond = insp.resultado === "Condicionado";
+      const isNoAp = insp.resultado === "No Aprobado";
+
+      return pdfHeaderHTML("Informe de la verificación de la instalación eléctrica", "DI-PP-15-R03", v) + `
+      <div class="pdf-sec-title">Datos del establecimiento</div>
+      <table class="pdf-table">
+        <tr><td><strong>Consecutivo:</strong></td><td colspan="3">${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Fecha de verificación:</strong></td><td>${esc(fmtDateCR(g.fechaVerificacion))}</td><td><strong>Fecha de emisión:</strong></td><td>${esc(fmtDateCR(g.fechaEmision))}</td></tr>
+        <tr><td><strong>Nombre establecimiento:</strong></td><td colspan="3">${esc(g.nombreEstablecimiento)}</td></tr>
+        <tr><td><strong>Razón Social:</strong></td><td>${esc(g.razonSocial)}</td><td><strong>Cédula jurídica:</strong></td><td>${esc(g.cedulaJuridica)}</td></tr>
+        <tr><td><strong>Código CIIU:</strong></td><td>${esc(g.ciiu)}</td><td><strong>Tamaño empresa (ley 8262):</strong></td><td>Grande [${g.tamanoEmpresa==='Grande'?'X':' '}] &nbsp; Mediana [${g.tamanoEmpresa==='Mediana'?'X':' '}] &nbsp; Pequeña [${g.tamanoEmpresa==='Pequeña'?'X':' '}]</td></tr>
+      </table>
+      <div class="pdf-sec-title">Resultado de la verificación de la instalación eléctrica</div>
+      <table class="pdf-table">
+        <tr>
+          <td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isCond?'background:#fef9c3;':''}">[${isCond?'X':' '}] Condicionada</td>
+          <td>Esta UVIE a cargo de la verificación de las instalaciones eléctricas valida con seguridad razonable que las instalaciones eléctricas, materiales y equipos presentan algún riesgo subsanable para las personas o para la propiedad conforme con lo establecido en el decreto mencionado. Por lo tanto, da como CONDICIONADO el informe de verificación de la instalación eléctrica en el cual el propietario se compromete a realizar modificaciones correspondientes en un plazo de implementación de acuerdo con el artículo 5.2.8 del Decreto Ejecutivo 36979-MEIC.</td>
+        </tr>
+        <tr>
+          <td style="width:105px;text-align:center;vertical-align:middle;font-weight:700;${isNoAp?'background:#fee2e2;':''}">[${isNoAp?'X':' '}] No aprobada</td>
+          <td>El profesional a cargo de la verificación de las instalaciones eléctricas determina que las instalaciones eléctricas, materiales y equipos incumplen alguno de los numerales señalados en el artículo 5.2.3, 5.2.5.2 o 5.2.6.2 según corresponda del Anexo C o presentan un “Peligro inminente” o “Alto riesgo” para la vida y la seguridad de las personas conforme a lo establecido en el Anexo B del Decreto mencionado. Por lo tanto, da como NO APROBADO el informe de verificación de la instalación eléctrica.</td>
+        </tr>
+      </table>
+      <table class="pdf-table">
+        <tr><th colspan="2">Datos de la instalación</th><th colspan="2">Datos del permiso sanitario de funcionamiento</th></tr>
+        <tr><td><strong>Empresa distribuidora:</strong></td><td>${esc(g.empresaDistribuidora)}</td><td><strong>Número de permiso sanitario:</strong></td><td>${esc(g.numPermisoMS)}</td></tr>
+        <tr><td><strong>NISE/Contrato:</strong></td><td>${esc(g.nise)}</td><td><strong>Sitio de reunión para 100 o más personas:</strong></td><td>Sí: [${g.sitio100==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.sitio100==='No'?'X':' '}]</td></tr>
+        <tr><td><strong>Número medidor:</strong></td><td>${esc(g.numMedidor)}</td><td><strong>Contiene áreas peligrosas:</strong></td><td>Sí: [${g.areasPeligrosas==='Si'?'X':' '}] &nbsp;&nbsp; No: [${g.areasPeligrosas==='No'?'X':' '}]</td></tr>
+        <tr><td colspan="4"><strong>Capacidad instalada (kVA):</strong> ${esc(g.capacidadKVA)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión de servicio (kV):</strong> ${esc(g.tensionServicio)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Tensión utilizada (V):</strong> ${esc(g.tensionUtilizada)}</td></tr>
+        <tr><td><strong>Nombre de la unidad de verificación eléctrica:</strong></td><td colspan="3">Organismo de inspección de la Cámara de Empresarios del Combustible</td></tr>
+        <tr><td><strong>Identificación del Organismo de inspección:</strong></td><td>OI-059</td><td><strong>Consecutivo del proyecto (UVIE):</strong></td><td>${esc(g.consecutivo)}</td></tr>
+        <tr><td><strong>Nombre del profesional responsable:</strong></td><td colspan="3">${esc(insp.inspector.nombre)}</td></tr>
+        <tr><td><strong>Número de carné:</strong></td><td>${esc(insp.inspector.carne)}</td><td><strong>Número CAPDEE:</strong></td><td>${esc(insp.inspector.capdee)}</td></tr>
+        <tr><td><strong>Firma del profesional responsable (después del sello CFIA):</strong></td><td colspan="3"><div class="pdf-sign-box"></div></td></tr>
+      </table>`;
+    }
+
+    (async function startInspeccion() {
+      const pendingId = localStorage.getItem("uvie_open_insp_id");
+      const pendingDriveId = localStorage.getItem("uvie_open_insp_drive");
+      if (pendingId) {
+        let insp = await idbGet(pendingId);
+        if (!insp && pendingDriveId && state.cfg.url && state.cfg.key) {
+          try {
+            toast("Descargando expediente desde Google Drive...");
+            const qs = new URLSearchParams({
+              action: "getInspeccion",
+              fileId: pendingDriveId,
+              usuario: state.currentUser.Nombre,
+              rol: state.currentUser.Rol,
+              key: state.cfg.key
+            });
+            const r = await fetch(`${state.cfg.url}?${qs.toString()}`);
+            const res = await r.json();
+            if (res.ok && res.inspeccion) {
+              insp = res.inspeccion;
+              await idbPut(insp);
+            }
+          } catch (e) {
+            toast("No se pudo abrir desde Drive: " + e.message, 4500);
+          }
+        }
+        if (insp) {
+          state.activeInsp = insp;
+          cargarFormularioInspeccion();
+          return;
+        }
+      }
+      nuevaInspeccion();
+    })();
+  </script>
 </body>
 </html>
 

@@ -2,27 +2,27 @@ const SUBFOLDER_CONFIG = [
   {
     name: 'Expedientes',
     description: 'Mis Reportes / Auditoría — Expedientes R01, R02 y R03.',
-    dir: 'templates/expedientes'
+    templatePath: 'templates/expedientes/index.html'
   },
   {
     name: 'Inspeccion-Activa',
     description: 'Formulario de verificación eléctrica en campo (R01, R02, R03).',
-    dir: 'templates/inspeccion'
+    templatePath: 'templates/inspeccion/index.html'
   },
   {
     name: 'Plantilla-Versiones',
     description: 'Editor de ítems R01/R02/R03 y control de versiones.',
-    dir: 'templates/plantillas'
+    templatePath: 'templates/plantillas/index.html'
   },
   {
     name: 'Bitacora-Inspectores',
     description: 'Gestión de inspectores (CFIA/CAPDEE) y bitácora de auditoría.',
-    dir: 'templates/bitacora'
+    templatePath: 'templates/bitacora/index.html'
   },
   {
     name: 'Configuracion-Logos',
     description: 'Conexión Google Drive / Apps Script y logos institucionales PDF.',
-    dir: 'templates/configuracion'
+    templatePath: 'templates/configuracion/index.html'
   }
 ];
 

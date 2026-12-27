@@ -4,7 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Configuración y Logos — UVIE OI-059</title>
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root { --primary:#0f3d5e; --primary-light:#1a5b8a; --bg:#f1f5f9; --card:#ffffff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; --bad:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.4; }
+    .hidden { display:none !important; }
+    main.container { max-width:1120px; margin:16px auto; padding:0 12px 60px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+    .card h3 { margin-top:0; color:var(--primary); }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:10px; }
+    label.field { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:#334155; }
+    input[type="url"], input[type="password"] { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-family:inherit; font-size:13px; background:#fff; }
+    .btn { border:1px solid var(--border); background:#fff; color:var(--text); padding:8px 13px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+    .btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .btn-bad { background:var(--bad); color:#fff; border-color:var(--bad); }
+    .btn-sm { padding:5px 9px; font-size:12px; }
+    .logo-slot { border:1px solid var(--border); border-radius:8px; padding:12px; background:#f8fafc; }
+    .logo-preview-frame { height:110px; border:2px dashed var(--border); border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; margin:10px 0; padding:8px; }
+    .logo-preview-frame img { max-height:90px; max-width:90%; object-fit:contain; }
+    #toast { position:fixed; bottom:18px; right:18px; z-index:999; background:#0f172a; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; display:none; }
+    @media (max-width:768px) { .grid-2 { grid-template-columns:1fr; } input { font-size:16px; min-height:40px; } }
+  </style>
 </head>
 <body>
   <main class="container">
@@ -20,15 +40,14 @@
     <div class="card">
       <h3>Logos Institucionales para PDF (R01, R02 y R03)</h3>
       <p style="color:var(--muted);margin-top:0;">
-        Sube ambos logos por separado para que aparezcan en su propio recuadro en el encabezado de los PDF. Si deseas compartirlos con todo el equipo en Drive, luego ve a <em>Plantilla y Versiones</em> y publica una versión.
+        Sube ambos logos por separado para que aparezcan en su propio recuadro en el encabezado de los PDF.
       </p>
-
       <div class="grid-2">
         <div class="logo-slot">
           <strong>1. Logo de la Empresa / UVIE (Izquierda)</strong>
           <div class="logo-preview-frame">
             <img id="cfg-logo-preview" class="hidden" alt="Logo Empresa">
-            <span id="cfg-logo-empty" class="logo-empty-text">Sin logo cargado</span>
+            <span id="cfg-logo-empty" style="color:var(--muted);font-size:12px;">Sin logo cargado</span>
           </div>
           <input type="file" accept="image/*" onchange="cargarLogo(this, 'empresa')" style="margin-bottom:8px;width:100%;">
           <button class="btn btn-sm btn-bad" type="button" onclick="quitarLogo('empresa')">Quitar logo empresa</button>
@@ -38,7 +57,7 @@
           <strong>2. Logo de Acreditación ECA (Derecha del título)</strong>
           <div class="logo-preview-frame">
             <img id="cfg-logo-eca-preview" class="hidden" alt="Logo ECA">
-            <span id="cfg-logo-eca-empty" class="logo-empty-text">Sin logo ECA cargado</span>
+            <span id="cfg-logo-eca-empty" style="color:var(--muted);font-size:12px;">Sin logo ECA cargado</span>
           </div>
           <input type="file" accept="image/*" onchange="cargarLogo(this, 'eca')" style="margin-bottom:8px;width:100%;">
           <button class="btn btn-sm btn-bad" type="button" onclick="quitarLogo('eca')">Quitar logo ECA</button>
@@ -48,8 +67,85 @@
   </main>
 
   <div id="toast"></div>
-  <script src="uvie-core.js"></script>
-  <script src="main.js"></script>
+  <script>
+    const LS_CFG = "uvie_cfg_v1";
+    const LS_TPL = "uvie_tpl_v1";
+    let cfg = JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}');
+    let tpl = JSON.parse(localStorage.getItem(LS_TPL) || '{"versiones":{"R01":"05","R02":"02","R03":"02"},"logoDataUrl":"","logoEcaDataUrl":"","secciones":[]}');
+
+    function toast(msg, ms = 3200) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    }
+
+    function compressImage(file, maxW = 450, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+            const canvas = document.createElement("canvas");
+            canvas.width = w; canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject; img.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+
+    function renderLogoUI() {
+      const prevEmp = document.getElementById("cfg-logo-preview");
+      const emptyEmp = document.getElementById("cfg-logo-empty");
+      if (tpl.logoDataUrl) { prevEmp.src = tpl.logoDataUrl; prevEmp.classList.remove("hidden"); emptyEmp.classList.add("hidden"); }
+      else { prevEmp.classList.add("hidden"); emptyEmp.classList.remove("hidden"); }
+
+      const prevEca = document.getElementById("cfg-logo-eca-preview");
+      const emptyEca = document.getElementById("cfg-logo-eca-empty");
+      if (tpl.logoEcaDataUrl) { prevEca.src = tpl.logoEcaDataUrl; prevEca.classList.remove("hidden"); emptyEca.classList.add("hidden"); }
+      else { prevEca.classList.add("hidden"); emptyEca.classList.remove("hidden"); }
+    }
+
+    async function guardarConfiguracionDrive() {
+      cfg.url = document.getElementById("cfg-url").value.trim();
+      cfg.key = document.getElementById("cfg-key").value.trim();
+      localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+      try {
+        const qs = new URLSearchParams({ action: "ping", key: cfg.key });
+        const r = await fetch(`${cfg.url}?${qs.toString()}`);
+        const data = await r.json();
+        if (!data.ok) throw new Error(data.error || "Error");
+        toast("Conexión exitosa con Google Drive");
+      } catch (e) {
+        toast("Error de conexión: " + e.message, 5000);
+      }
+    }
+
+    async function cargarLogo(input, tipo) {
+      if (!input.files || !input.files[0]) return;
+      const dataUrl = await compressImage(input.files[0], 450, 0.85);
+      if (tipo === "eca") tpl.logoEcaDataUrl = dataUrl;
+      else tpl.logoDataUrl = dataUrl;
+      localStorage.setItem(LS_TPL, JSON.stringify(tpl));
+      renderLogoUI();
+      toast("Logo guardado correctamente.");
+    }
+
+    function quitarLogo(tipo) {
+      if (tipo === "eca") tpl.logoEcaDataUrl = "";
+      else tpl.logoDataUrl = "";
+      localStorage.setItem(LS_TPL, JSON.stringify(tpl));
+      renderLogoUI();
+    }
+
+    document.getElementById("cfg-url").value = cfg.url || "";
+    document.getElementById("cfg-key").value = cfg.key || "";
+    renderLogoUI();
+  </script>
 </body>
 </html>
 

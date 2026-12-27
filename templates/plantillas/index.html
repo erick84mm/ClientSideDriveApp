@@ -4,7 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Plantilla y Versiones — UVIE OI-059</title>
-  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root { --primary:#0f3d5e; --primary-light:#1a5b8a; --bg:#f1f5f9; --card:#ffffff; --border:#cbd5e1; --text:#1e293b; --muted:#64748b; --ok:#15803d; --bad:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.4; }
+    main.container { max-width:1120px; margin:16px auto; padding:0 12px 60px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:14px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+    .card h2, .card h3 { margin-top:0; color:var(--primary); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+    label.field { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:#334155; }
+    input, select { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-family:inherit; font-size:13px; background:#fff; }
+    .btn { border:1px solid var(--border); background:#fff; color:var(--text); padding:8px 13px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+    .btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .btn-ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+    .btn-bad { background:var(--bad); color:#fff; border-color:var(--bad); }
+    .btn-warn { background:#ca8a04; color:#fff; border-color:#ca8a04; }
+    .btn-sm { padding:5px 9px; font-size:12px; }
+    .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table.data-table { width:100%; border-collapse:collapse; font-size:13px; }
+    table.data-table th, table.data-table td { border:1px solid var(--border); padding:7px 9px; text-align:left; }
+    table.data-table th { background:#f1f5f9; font-weight:700; color:var(--primary); }
+    #toast { position:fixed; bottom:18px; right:18px; z-index:999; background:#0f172a; color:#fff; padding:10px 16px; border-radius:8px; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,.25); display:none; }
+    @media (max-width:768px) {
+      main.container { margin:10px auto; padding:0 8px 48px; }
+      .grid { grid-template-columns:1fr; }
+      #plantilla-editor-list input[type="text"] { width:100% !important; }
+      input, select { font-size:16px; min-height:40px; }
+    }
+  </style>
 </head>
 <body>
   <main class="container">
@@ -62,8 +89,253 @@
   </main>
 
   <div id="toast"></div>
-  <script src="uvie-core.js"></script>
-  <script src="main.js"></script>
+  <script>
+    const LS_CFG = "uvie_cfg_v1";
+    const LS_TPL = "uvie_tpl_v1";
+    const LS_USERS = "uvie_users_v1";
+    const LS_VERS = "uvie_vers_v1";
+
+    const DEFAULT_TEMPLATE = {
+      versiones: { R01: "05", R02: "02", R03: "02" },
+      logoDataUrl: "",
+      logoEcaDataUrl: "",
+      secciones: [
+        { id: "2", titulo: "2. Documentación", items: [
+          { codigo: "2.1", ref: "RTCR 458:2011", desc: "Se cuenta con planos actualizados de la instalación eléctrica (incluye planos unifilares, planos de alarmas, etc)", amarillo: false },
+          { codigo: "2.2", ref: "RTCR 458:2011", desc: "Se cuenta con documentación adicional como memoria de cálculos, especificaciones, manuales de equipos, certificaciones de equipos, bitácora de mantenimiento, etc.", amarillo: false }
+        ]},
+        { id: "3", titulo: "3. Transformadores principales y Acometida", items: [
+          { codigo: "3.1", ref: "NFPA 70 450.11", desc: "Se cuenta con placa de datos en su lugar y tiene los datos completos y visibles", amarillo: false },
+          { codigo: "3.2", ref: "RTCR 458:2011", desc: "El transformador, componentes y conexiones están debidamente rotulados", amarillo: false },
+          { codigo: "3.3", ref: "RTCR 458:2011", desc: "El estado físico del transformador es adecuado, no presenta fugas, corrosión o daño físico", amarillo: false },
+          { codigo: "3.4", ref: "NFPA 70 450.6 450.10 450.41", desc: "El tranformador cumple con los requisitos de instalación establecidos en la normativa técnica", amarillo: false },
+          { codigo: "3.5", ref: "AR-NT-SUINAC", desc: "Los componentes de la acometida son Certificados según lo establecido por NFPA", amarillo: false },
+          { codigo: "3.6", ref: "AR-NT-SUINAC", desc: "La acometida cumple las disposiciones de altura y distanciamiento", amarillo: false },
+          { codigo: "3.7", ref: "AR-NT-SUINAC", desc: "Se cuenta con un medio de desconexión apropiado, ubicado adecuadamente y protegido contra la intemperie", amarillo: false },
+          { codigo: "3.8", ref: "AR-NT-SUINAC", desc: "El sistema de puesta a tierra es accesible para inspección, pruebas y mantenimiento.", amarillo: false }
+        ]},
+        { id: "4", titulo: "4. Sistema de puesta a Tierra", items: [
+          { codigo: "4.1", ref: "NFPA 70 250.52 AR-NT-SUINAC", desc: "El sistema de puesta a tierra cumple con los requisitos de la instalación establecidos en la normativa técnica", amarillo: false },
+          { codigo: "4.2", ref: "NFPA 70 250.66 250.64", desc: "El estado físico del sistema de puesta a tierra es el adecuado (no presenta evidencia de daño físico, corrosión o falso contacto)", amarillo: false },
+          { codigo: "4.3", ref: "NFPA 70 250.64 AR-NT-SUINAC", desc: "Los registros cumplen con las dimensiones y requerimientos constructivos y buen estado de conservación", amarillo: false },
+          { codigo: "4.4", ref: "NFPA 70 250.53 (A)(2) excepción", desc: "Cumple la medición de la puesta a tierra con el rango aceptable para este tipo de instalación", amarillo: false },
+          { codigo: "4.5", ref: "NFPA 70 250.4", desc: "Se cumple con que la intensidad de corriente en el conductor de puesta a tierra sea cero en cada conductor", amarillo: false },
+          { codigo: "4.6", ref: "NFPA 70 250.7", desc: "Se presenta continuidad entre los conductores de tierras y conexiones equipotenciales", amarillo: false }
+        ]},
+        { id: "5", titulo: "5. Sistemas contra descargas atmosféricas directas", items: [
+          { codigo: "5.1", ref: "RTCR 458:2011", desc: "Cumple la edificación con el requerimiento de contar con un sistema contra descargas atmosféricas.", amarillo: false },
+          { codigo: "5.2", ref: "RTCR 458:2011", desc: "Las condiciones, conexión y el estado de la instalación cumplen los requisitos", amarillo: false },
+          { codigo: "5.3", ref: "RTCR 458:2011", desc: "Cumple la malla de tierras con los valores requeridos para el correcto funcionamiento del sistema de descargas atmosféricas instalado", amarillo: false }
+        ]},
+        { id: "6", titulo: "6. Espacios físicos para los equipos y cuartos eléctricos", items: [
+          { codigo: "6.1", ref: "NFPA 70 110.26 (a), (e) y (f)", desc: "Se cumplen con los volúmenes de espacio de trabajo y espacios dedicados a equipos eléctricos", amarillo: false },
+          { codigo: "6.2", ref: "NFPA 70 110.26 (d)", desc: "Se cumplen los requisitos de acceso e iluminación para los cuartos eléctricos", amarillo: false }
+        ]},
+        { id: "7", titulo: "7. Transformadores de baja tensión", items: [
+          { codigo: "7.1", ref: "NFPA 70 450.2 450.11", desc: "La placa de datos se encuentra en su lugar y tiene los datos completos y visibles", amarillo: false },
+          { codigo: "7.2", ref: "NFPA 70 450.12", desc: "El transformador, componentes y conexiones están debidamente rotulados", amarillo: false },
+          { codigo: "7.3", ref: "NFPA 70 450.8", desc: "El estado físico del transformador es el adecuado, no presenta evidencia de corrosión o daño físico", amarillo: false },
+          { codigo: "7.4", ref: "NFPA 70 450.9 550.21", desc: "Cumple con los requisitos de montaje y ventilación", amarillo: false },
+          { codigo: "7.5", ref: "NFPA 70 240.3 240.21 450.3", desc: "El transformador cuenta con las protecciones y cables alimentadores adecuados", amarillo: false }
+        ]},
+        { id: "8", titulo: "8. Tableros y protecciones", items: [
+          { codigo: "8.1", ref: "NFPA 70 110.28 408.58", desc: "Las placas de datos del tablero se encuentran en su lugar y tienen los datos completos y visibles", amarillo: false },
+          { codigo: "8.2", ref: "NFPA 70 110.16 110.22 408.4", desc: "Cumple la rotulación del tablero con la información necesaria y suficiente para su operación segura", amarillo: false },
+          { codigo: "8.3", ref: "RTCR 458:2011", desc: "El estado físico exterior del tablero se encuentra en condiciones óptimas de seguridad y su correcta operación para las personas", amarillo: false },
+          { codigo: "8.4", ref: "RTCR 458:2011", desc: "El estado físico interior del tablero se encuentra en condiciones óptimas de seguridad y su correcta operación para las personas", amarillo: false },
+          { codigo: "8.5", ref: "NFPA 70 110.26 408.18", desc: "Cumple con los requisitos de montaje y ubicación", amarillo: false },
+          { codigo: "8.6", ref: "NFPA 70 310.120", desc: "Están los circuitos y tuberías correctamente identificados y rotulados", amarillo: false },
+          { codigo: "8.7", ref: "NFPA 70 250.4 250.8 408.22", desc: "Se cumple con el requisito de protección por falla a tierra en la instalación", amarillo: false },
+          { codigo: "8.8", ref: "NFPA 70 230.95 408.37", desc: "Se cumple con el requisito de instalar interruptores con protección de falla a tierra (GFCI) en zonas húmedas", amarillo: false },
+          { codigo: "8.9", ref: "NFPA 70 408.30", desc: "Los interruptores cumplen con la capacidad nominal de acuerdo a los cables. Es coincidente con la carga", amarillo: false },
+          { codigo: "8.10", ref: "NFPA 70 240.12 517.19", desc: "Se cumple con los requisitos de coordinación de protecciones", amarillo: false },
+          { codigo: "8.11", ref: "NFPA 70 250", desc: "Se presenta continuidad eléctrica entre barra de neutro y barra de tierra", amarillo: false },
+          { codigo: "8.12", ref: "NFPA 70 110.12(A) 408.7", desc: "Las aberturas no utilizadas se encuentran cerradas adecuadamente", amarillo: false },
+          { codigo: "8.13", ref: "NFPA 70 110.14", desc: "Los conductores se encuentran conectados en las terminales y empalmes de manera adecuada", amarillo: false }
+        ]},
+        { id: "9", titulo: "9. Conductores", items: [
+          { codigo: "9.1", ref: "NFPA 70 300.4", desc: "Se encuentran los conductores en buen estado de conservación", amarillo: false },
+          { codigo: "9.2", ref: "NFPA 70 210.5 215.12", desc: "Existen rotulación para identificación de conductores de fases, neutro y de tierras, clara y evidente", amarillo: false },
+          { codigo: "9.3", ref: "NFPA 70 300.3", desc: "Cumple la medición de resistencia de aislamiento de bajo voltaje en los de conductores de alimentadores y subalimentadores", amarillo: false },
+          { codigo: "9.4", ref: "NFPA 70 215 230 310", desc: "Los conductores están dimensionados de acuerdo a la carga", amarillo: false },
+          { codigo: "9.5", ref: "NFPA 70 400", desc: "Se usan las extensiones de manera correcta y son certificadas", amarillo: false }
+        ]},
+        { id: "10", titulo: "10. Canalizaciones, cajas de registro y de conexiones", items: [
+          { codigo: "10.1", ref: "NFPA 70 300.7", desc: "Cumplen los requisitos de accesibilidad y conservación las canalizaciones y registros de la instalación", amarillo: false },
+          { codigo: "10.2", ref: "NFPA 70 300.11", desc: "Están los soportes instalados y conservados de manera correcta", amarillo: false },
+          { codigo: "10.3", ref: "NFPA 70 300.4 300.5 300.10", desc: "Están las canalizaciones, conexiones y cajas de registro protegidas de daños mecánicos en los pasos de muros y suelos", amarillo: false },
+          { codigo: "10.4", ref: "NFPA 70 300.17", desc: "Cumplen las canalizaciones, cajas de registro y conexiones los requerimientos de dimensionado y llenado", amarillo: false },
+          { codigo: "10.5", ref: "NFPA 70 300.15", desc: "Cuenta con terminaciones adecuadas en las cajas de distribución", amarillo: false }
+        ]},
+        { id: "11", titulo: "11. Receptáculos y apagadores", items: [
+          { codigo: "11.1", ref: "NFPA 70 404 406", desc: "Las condiciones y el estado de la instalación cumple los requisitos", amarillo: false },
+          { codigo: "11.2", ref: "NFPA 70 404 406", desc: "El montaje de los accesorios eléctricos permite su operación de manera segura", amarillo: false },
+          { codigo: "11.3", ref: "NFPA 70 404 406", desc: "Corresponden los accesorios eléctricos al uso final que se les está dando", amarillo: false },
+          { codigo: "11.4", ref: "NFPA 70 210.8(B)", desc: "Los receptáculos cuentan con protección GFCI en lugares húmedos", amarillo: false }
+        ]},
+        { id: "12", titulo: "12. Motores", items: [
+          { codigo: "12.1", ref: "NFPA 70 430.6(A)(2)", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "12.2", ref: "NFPA 70 430.7", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "12.3", ref: "NFPA 70 430.10 430.11 430.12", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "12.4", ref: "NFPA 70 430.14", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "12.5", ref: "NFPA 70 430.6", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false }
+        ]},
+        { id: "13", titulo: "13. UPS", items: [
+          { codigo: "13.1", ref: "RTCR 458:2011", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "13.2", ref: "RTCR 458:2011", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "13.3", ref: "RTCR 458:2011", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "13.4", ref: "RTCR 458:2011", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "13.5", ref: "RTCR 458:2011", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false }
+        ]},
+        { id: "14", titulo: "14. Equipos de aire acondicionado y ventilación", items: [
+          { codigo: "14.1", ref: "NFPA 70 440.4", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "14.2", ref: "NFPA 70 440.5", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "14.3", ref: "NFPA 70 440", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "14.4", ref: "NFPA 70 440", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "14.5", ref: "NFPA 70 440.31 440.51 440.21", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false }
+        ]},
+        { id: "15", titulo: "15. Generador de emergencia", items: [
+          { codigo: "15.1", ref: "NFPA 70 445.11", desc: "Está la placa de datos legible y disponible en el equipo", amarillo: false },
+          { codigo: "15.2", ref: "NFPA 70 700.5", desc: "Cumple con los requisitos de rotulación mínima requerida", amarillo: false },
+          { codigo: "15.3", ref: "NFPA 70 445.12 445.14 445.15", desc: "El estado físico del equipo es tal que no representa un riesgo para el personal que lo opera o lo rodea", amarillo: false },
+          { codigo: "15.4", ref: "NFPA 70 445.10", desc: "Es el montaje y ventilación segura", amarillo: false },
+          { codigo: "15.5", ref: "NFPA 70 700.6 445.12 445.13", desc: "Cuenta con las protecciones, controles y cables acordes con sus características eléctricas", amarillo: false },
+          { codigo: "15.6", ref: "NFPA 70 700.12", desc: "Cuenta con un sistema de corte automático de alimentación de combustible", amarillo: false }
+        ]},
+        { id: "16", titulo: "16. Sistemas de emergencia", items: [
+          { codigo: "16.1", ref: "RNPCIB", desc: "La instalación requiere de un sistema de incendios. En caso positivo, cuenta con este sistema", amarillo: false },
+          { codigo: "16.2", ref: "RNPCIB", desc: "La instalación requiere de un sistema de iluminación de emergencia. En caso positivo, cuenta con este sistema", amarillo: false },
+          { codigo: "16.3", ref: "RNPCIB", desc: "La instalación requiere de un sistema de rótulos de salida. En caso positivo, cuenta con este sistema", amarillo: false }
+        ]},
+        { id: "17", titulo: "17. Estaciones de servicio", items: [
+          { codigo: "17.1", ref: "NFPA 70 514.3 500.1", desc: "Confirme la aplicación del artículo 514 y la clasificación del área, clase, división o zona y grupo. Indíquelo en comentarios", amarillo: false },
+          { codigo: "17.2", ref: "NFPA 70 501.10 514.4 514.7 514.8", desc: "Verifique los métodos de cableado. Indique en comentarios", amarillo: false },
+          { codigo: "17.3", ref: "NFPA 70 501.15 514.9", desc: "Verifique que los sellos estén adecuadamente instalados. Indique en comentarios", amarillo: false },
+          { codigo: "17.4", ref: "NFPA 70 501.10", desc: "Verifique que las conexiones flexibles deben ser listadas y aprobadas para su uso según la clase.", amarillo: false },
+          { codigo: "17.5", ref: "NFPA 70 501.30", desc: "Verifique la puesta a tierra y unión según la clase", amarillo: false },
+          { codigo: "17.6", ref: "NFPA 70 514.11", desc: "Verifique que el circuito de emergencia y el desconectador principal desconecte todos los conductores", amarillo: false },
+          { codigo: "17.7", ref: "NFPA 70 501.140", desc: "Los cordones flexibles y tomacorrientes están aprobados", amarillo: false },
+          { codigo: "17.8", ref: "NFPA 70 501.150", desc: "Los sistemas de señalización, alarma, comunicación y control remoto cumplen la instalación", amarillo: false },
+          { codigo: "17.9", ref: "NFPA 70 501.130", desc: "Las luminarias son certificadas y cumplen para la clase y división donde se encuentran instaladas", amarillo: false }
+        ]}
+      ]
+    };
+
+    let cfg = JSON.parse(localStorage.getItem(LS_CFG) || '{"url":"","key":""}');
+    let template = JSON.parse(localStorage.getItem(LS_TPL) || "null") || structuredClone(DEFAULT_TEMPLATE);
+    let versiones = JSON.parse(localStorage.getItem(LS_VERS) || "[]");
+    let inspectores = JSON.parse(localStorage.getItem(LS_USERS) || "null") || [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Rol: "Admin" }];
+    let currentUser = inspectores[0];
+
+    function toast(msg, ms = 3200) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(el._t); el._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    }
+    function esc(s) { return String(s ?? "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+    function renderEditorPlantilla() {
+      document.getElementById("ver-r01").value = template.versiones.R01 || "05";
+      document.getElementById("ver-r02").value = template.versiones.R02 || "02";
+      document.getElementById("ver-r03").value = template.versiones.R03 || "02";
+
+      const list = document.getElementById("plantilla-editor-list");
+      list.innerHTML = template.secciones.map((sec, sIdx) => `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <input type="text" value="${esc(sec.titulo)}" oninput="template.secciones[${sIdx}].titulo=this.value" style="font-weight:700;">
+            <button class="btn btn-sm btn-ok" type="button" onclick="agregarItemPlantilla(${sIdx})">+ Ítem</button>
+          </div>
+          ${sec.items.map((it, iIdx) => `
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;${it.amarillo?'background:#fefce8;border-color:#eab308;':''}">
+              <input type="text" value="${esc(it.codigo)}" style="width:65px;font-weight:700;" oninput="template.secciones[${sIdx}].items[${iIdx}].codigo=this.value">
+              <input type="text" value="${esc(it.ref)}" style="width:180px;" oninput="template.secciones[${sIdx}].items[${iIdx}].ref=this.value">
+              <input type="text" value="${esc(it.desc)}" style="flex:1 1 260px;" oninput="template.secciones[${sIdx}].items[${iIdx}].desc=this.value">
+              <button class="btn btn-sm ${it.amarillo?'btn-warn':''}" type="button" onclick="toggleAmarillo(${sIdx},${iIdx})">${it.amarillo?'Amarillo: SÍ':'Amarillo: NO'}</button>
+              <button class="btn btn-sm btn-bad" type="button" onclick="eliminarItemPlantilla(${sIdx},${iIdx})">X</button>
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+
+      const tbv = document.getElementById("tbody-versiones");
+      tbv.innerHTML = (versiones || []).slice().reverse().map(v => `
+        <tr>
+          <td>${esc(v.ID_Version)}</td><td>${esc(v.Fecha)}</td><td>${esc(v.Documento)}</td>
+          <td>${esc(v.Version_Anterior)}</td><td>${esc(v.Version_Nueva)}</td>
+          <td>${esc(v.Autor)}</td><td>${esc(v.Motivo_Cambio)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Sin cambios registrados aún.</td></tr>`;
+    }
+
+    function toggleAmarillo(sIdx, iIdx) {
+      template.secciones[sIdx].items[iIdx].amarillo = !template.secciones[sIdx].items[iIdx].amarillo;
+      renderEditorPlantilla();
+    }
+
+    function agregarSeccionPlantilla() {
+      const n = template.secciones.length + 2;
+      template.secciones.push({ id: String(n), titulo: `${n}. Nueva sección`, items: [] });
+      renderEditorPlantilla();
+    }
+
+    function agregarItemPlantilla(sIdx) {
+      const sec = template.secciones[sIdx];
+      const cod = `${sec.id}.${sec.items.length + 1}`;
+      sec.items.push({ codigo: cod, ref: "RTCR 458:2011", desc: "Nuevo aspecto a evaluar", amarillo: false });
+      renderEditorPlantilla();
+    }
+
+    function eliminarItemPlantilla(sIdx, iIdx) {
+      template.secciones[sIdx].items.splice(iIdx, 1);
+      renderEditorPlantilla();
+    }
+
+    async function guardarNuevaVersionPlantilla() {
+      const motivo = document.getElementById("ver-motivo").value.trim();
+      if (!motivo) return toast("Escribe el motivo del cambio para el registro de versiones.");
+      const doc = document.getElementById("ver-doc").value;
+      const vAnt = doc === "DI-PP-15-R02" ? template.versiones.R02 : (doc === "DI-PP-15-R03" ? template.versiones.R03 : template.versiones.R01);
+
+      template.versiones.R01 = document.getElementById("ver-r01").value.trim() || "05";
+      template.versiones.R02 = document.getElementById("ver-r02").value.trim() || "02";
+      template.versiones.R03 = document.getElementById("ver-r03").value.trim() || "02";
+      const vNue = doc === "DI-PP-15-R02" ? template.versiones.R02 : (doc === "DI-PP-15-R03" ? template.versiones.R03 : template.versiones.R01);
+
+      localStorage.setItem(LS_TPL, JSON.stringify(template));
+      if (!cfg.url || !cfg.key) {
+        return toast("Guardado localmente (falta Drive para registrar historial global).");
+      }
+      try {
+        const r = await fetch(cfg.url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveTemplateVersion",
+            key: cfg.key,
+            rol: currentUser.Rol,
+            versionData: {
+              documento: doc,
+              versionAnterior: vAnt,
+              versionNueva: vNue,
+              autor: currentUser.Nombre,
+              motivo,
+              plantilla: template,
+              versionesConfig: template.versiones
+            }
+          })
+        });
+        const data = await r.json();
+        if (!data.ok) throw new Error(data.error || "Error guardando en Drive");
+        document.getElementById("ver-motivo").value = "";
+        toast("Nueva versión publicada y registrada en Google Drive.");
+      } catch (e) {
+        toast("Error guardando versión en Drive: " + e.message, 4500);
+      }
+    }
+
+    renderEditorPlantilla();
+  </script>
 </body>
 </html>
 
