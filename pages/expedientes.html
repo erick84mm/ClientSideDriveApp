@@ -16,6 +16,7 @@
     input, select { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-family:inherit; font-size:13px; background:#fff; }
     .btn { border:1px solid var(--border); background:#fff; color:var(--text); padding:8px 13px; border-radius:6px; font-weight:600; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
     .btn:hover { background:#f8fafc; }
+    .btn:disabled { opacity:0.6; cursor:not-allowed; }
     .btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
     .btn-primary:hover { background:var(--primary-light); }
     .btn-sm { padding:5px 9px; font-size:12px; }
@@ -94,11 +95,15 @@
   <script>
     const LS_USERS = "uvie_users_v1";
     const LS_DRIVE_INDEX = "uvie_drive_idx_v1";
+    const LS_OPEN_ID = "uvie_open_insp_id";
+    const LS_OPEN_DRIVE = "uvie_open_insp_drive";
+    const LS_OPEN_CONTEXT = "uvie_open_context";
     const DEFAULT_INSPECTORES = [{ Inspector_ID: "INSP-01", Nombre: "Carlos Alberto Molina Chacón", Carne: "IMI-14208", CAPDEE: "94", Rol: "Admin", Activo: "SI" }];
 
     let state = {
       inspectores: JSON.parse(localStorage.getItem(LS_USERS) || "null") || structuredClone(DEFAULT_INSPECTORES),
       driveInspecciones: JSON.parse(localStorage.getItem(LS_DRIVE_INDEX) || "[]"),
+      remoteDossiersById: new Map(),
       localInspecciones: []
     };
 
@@ -118,26 +123,11 @@
       });
     }
 
-    function fmtDateCR(iso) { if (!iso) return ""; if (iso.includes("/")) return iso; const p = iso.split("-"); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : iso; }
-
-    function goToPage(pageFile) {
-      if (typeof window.navigatePage === "function") {
-        window.navigatePage(pageFile);
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        try {
-          if (window.parent.DriveManager && typeof window.parent.DriveManager.switchTab === "function") {
-            window.parent.DriveManager.switchTab(pageFile);
-            return;
-          }
-        } catch (e) {
-          console.warn("Direct parent call fallback to postMessage:", e);
-        }
-        window.parent.postMessage({ type: "NAVIGATE_PAGE", page: pageFile }, "*");
-        return;
-      }
-      window.location.href = pageFile;
+    function fmtDateCR(iso) {
+      if (!iso) return "";
+      if (iso.includes("/")) return iso;
+      const p = iso.split("-");
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0].slice(-2)}` : iso;
     }
 
     function openDB() {
@@ -145,7 +135,9 @@
         const req = indexedDB.open("UVIE_OI059_DB", 1);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains("inspecciones")) db.createObjectStore("inspecciones", { keyPath: "id" });
+          if (!db.objectStoreNames.contains("inspecciones")) {
+            db.createObjectStore("inspecciones", { keyPath: "id" });
+          }
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -162,6 +154,69 @@
       });
     }
 
+    async function idbPutInspeccion(record) {
+      if (!record || !record.id) return;
+      const normalized = Object.assign({}, record, { id: String(record.id) });
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction("inspecciones", "readwrite");
+        tx.objectStore("inspecciones").put(normalized);
+        tx.oncomplete = () => res(normalized);
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+
+    function setNavigationContext(ctx) {
+      const payload = Object.assign({ timestamp: Date.now() }, ctx);
+      if (payload.mode === "new") {
+        localStorage.removeItem(LS_OPEN_ID);
+        localStorage.removeItem(LS_OPEN_DRIVE);
+      } else {
+        localStorage.setItem(LS_OPEN_ID, String(payload.id || ""));
+        localStorage.setItem(LS_OPEN_DRIVE, String(payload.driveFileId || ""));
+      }
+      localStorage.setItem(LS_OPEN_CONTEXT, JSON.stringify(payload));
+
+      try {
+        if (window.parent && window.parent !== window && window.parent.DriveManager) {
+          window.parent.DriveManager.activeInspectionContext = payload;
+        }
+      } catch (e) {
+        console.warn("Could not attach context to parent DriveManager:", e);
+      }
+      return payload;
+    }
+
+    function goToPage(pageFile, contextPayload) {
+      const targetTab = String(pageFile || "inspeccion.html").replace(/\.html$/i, "");
+      if (window.parent && window.parent !== window) {
+        try {
+          if (window.parent.DriveManager && typeof window.parent.DriveManager.switchTab === "function") {
+            window.parent.DriveManager.switchTab(targetTab);
+            return;
+          }
+        } catch (e) {
+          console.warn("Direct switchTab fallback to postMessage:", e);
+        }
+        window.parent.postMessage({
+          type: "NAVIGATE_PAGE",
+          page: pageFile,
+          context: contextPayload || null
+        }, "*");
+        return;
+      }
+
+      if (typeof window.navigatePage === "function") {
+        window.navigatePage(pageFile);
+        return;
+      }
+
+      const query = contextPayload && contextPayload.id
+        ? `?id=${encodeURIComponent(contextPayload.id)}&driveFileId=${encodeURIComponent(contextPayload.driveFileId || "")}`
+        : "?mode=new";
+      window.location.href = pageFile + query;
+    }
+
     function renderInspectorFilter() {
       const sel = document.getElementById("flt-inspector");
       sel.innerHTML = `<option value="">Todos los inspectores</option>` +
@@ -176,23 +231,42 @@
       const map = new Map();
       state.driveInspecciones.forEach(d => {
         map.set(String(d.ID_Inspeccion), {
-          id: String(d.ID_Inspeccion), consecutivo: d.Consecutivo, fecha: d.Fecha_Verificacion,
-          establecimiento: d.Establecimiento, inspectorId: d.Inspector_ID, inspectorNombre: d.Inspector_Nombre,
-          resultado: d.Resultado || "Pendiente", estado: d.Estado || "Finalizado", driveFileId: d.File_ID_JSON, pendienteSync: false
+          id: String(d.ID_Inspeccion),
+          consecutivo: d.Consecutivo,
+          fecha: d.Fecha_Verificacion,
+          establecimiento: d.Establecimiento,
+          inspectorId: d.Inspector_ID,
+          inspectorNombre: d.Inspector_Nombre,
+          resultado: d.Resultado || "Pendiente",
+          estado: d.Estado || "Finalizado",
+          driveFileId: d.File_ID_JSON,
+          pendienteSync: false
         });
       });
       state.localInspecciones.forEach(l => {
         map.set(String(l.id), {
-          id: String(l.id), consecutivo: l.general?.consecutivo, fecha: l.general?.fechaVerificacion,
-          establecimiento: l.general?.nombreEstablecimiento, inspectorId: l.inspector?.id, inspectorNombre: l.inspector?.nombre,
-          resultado: l.resultado || "Pendiente", estado: l.estado || "Borrador", driveFileId: l.driveFileId || "", pendienteSync: !!l.pendienteSync
+          id: String(l.id),
+          consecutivo: l.general?.consecutivo,
+          fecha: l.general?.fechaVerificacion,
+          establecimiento: l.general?.nombreEstablecimiento,
+          inspectorId: l.inspector?.id,
+          inspectorNombre: l.inspector?.nombre,
+          resultado: l.resultado || "Pendiente",
+          estado: l.estado || "Borrador",
+          driveFileId: l.driveFileId || "",
+          pendienteSync: !!l.pendienteSync
         });
       });
 
       let rows = Array.from(map.values());
       if (fInsp) rows = rows.filter(r => String(r.inspectorId) === String(fInsp));
       if (fRes) rows = rows.filter(r => r.resultado === fRes);
-      if (txt) rows = rows.filter(r => (r.consecutivo || "").toLowerCase().includes(txt) || (r.establecimiento || "").toLowerCase().includes(txt));
+      if (txt) {
+        rows = rows.filter(r =>
+          (r.consecutivo || "").toLowerCase().includes(txt) ||
+          (r.establecimiento || "").toLowerCase().includes(txt)
+        );
+      }
       rows.sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
 
       const tb = document.getElementById("tbody-inspecciones");
@@ -202,7 +276,9 @@
       }
       tb.innerHTML = rows.map(r => {
         const resCls = r.resultado === "Aprobado" ? "b-ok" : (r.resultado === "Condicionado" ? "b-warn" : (r.resultado === "No Aprobado" ? "b-bad" : "b-muted"));
-        const syncBadge = r.pendienteSync ? `<span class="badge b-warn">Pendiente Drive</span>` : (r.driveFileId ? `<span class="badge b-ok">En Drive</span>` : `<span class="badge b-muted">Solo local</span>`);
+        const syncBadge = r.pendienteSync
+          ? `<span class="badge b-warn">Pendiente Drive</span>`
+          : (r.driveFileId ? `<span class="badge b-ok">En Drive</span>` : `<span class="badge b-muted">Solo local</span>`);
         return `<tr>
           <td><strong>${esc(r.consecutivo || r.id)}</strong></td>
           <td>${esc(fmtDateCR(r.fecha))}</td>
@@ -210,30 +286,96 @@
           <td>${esc(r.inspectorNombre)}</td>
           <td><span class="badge ${resCls}">${esc(r.resultado)}</span></td>
           <td>${esc(r.estado)} ${syncBadge}</td>
-          <td><button class="btn btn-sm btn-primary" type="button" onclick="abrirInspeccion('${esc(r.id)}','${esc(r.driveFileId)}')">Abrir</button></td>
+          <td><button class="btn btn-sm btn-primary" type="button" onclick="abrirInspeccion('${esc(r.id)}','${esc(r.driveFileId)}', this)">Abrir</button></td>
         </tr>`;
       }).join("");
     }
 
     function irANuevaVerificacion() {
-      localStorage.removeItem("uvie_open_insp_id");
-      localStorage.removeItem("uvie_open_insp_drive");
-      goToPage("inspeccion.html");
+      const googleUser = window.parent?.currentGoogleUser || null;
+      const ctx = setNavigationContext({
+        mode: "new",
+        id: "",
+        driveFileId: "",
+        inspectorUser: googleUser
+      });
+      goToPage("inspeccion.html", ctx);
     }
 
-    function abrirInspeccion(id, driveFileId) {
-      localStorage.setItem("uvie_open_insp_id", id);
-      localStorage.setItem("uvie_open_insp_drive", driveFileId || "");
-      goToPage("inspeccion.html");
+    async function abrirInspeccion(id, driveFileId, btnEl) {
+      const cleanId = String(id || "");
+      const cleanDriveId = String(driveFileId || "");
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Cargando...";
+      }
+
+      try {
+        const bridge = window.parent?.UvieDrive;
+        let dossier = state.remoteDossiersById.get(cleanId) || null;
+
+        // Fetch fresh JSON from Google Drive and sync it into IndexedDB before switching page
+        if (cleanDriveId && bridge && typeof bridge.readDossierById === "function") {
+          toast("Descargando expediente desde Google Drive...");
+          const freshFromDrive = await bridge.readDossierById(cleanDriveId);
+          if (freshFromDrive) {
+            freshFromDrive.id = String(freshFromDrive.id || cleanId);
+            freshFromDrive.pendienteSync = false;
+            dossier = freshFromDrive;
+            state.remoteDossiersById.set(freshFromDrive.id, freshFromDrive);
+          }
+        }
+
+        if (dossier) {
+          await idbPutInspeccion(dossier);
+        }
+
+        const ctx = setNavigationContext({
+          mode: "edit",
+          id: cleanId,
+          driveFileId: cleanDriveId,
+          source: dossier ? "gdrive-indexeddb" : "indexeddb"
+        });
+
+        goToPage("inspeccion.html", ctx);
+      } catch (e) {
+        console.warn("Error sincronizando expediente desde Drive, abriendo copia local:", e);
+        toast("Abriendo copia local (sin conexión a Drive)...");
+        const ctx = setNavigationContext({
+          mode: "edit",
+          id: cleanId,
+          driveFileId: cleanDriveId,
+          source: "indexeddb-fallback"
+        });
+        goToPage("inspeccion.html", ctx);
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "Abrir";
+        }
+      }
     }
 
     async function actualizarListaDrive(silent = false) {
       const bridge = window.parent?.UvieDrive;
       const pill = document.getElementById("sync-status");
       if (!bridge) return;
-      pill.textContent = "Sincronizando..."; pill.className = "badge b-muted";
+      pill.textContent = "Sincronizando...";
+      pill.className = "badge b-muted";
       try {
         const remoteList = await bridge.listDossiers();
+        state.remoteDossiersById.clear();
+
+        // Sync downloaded Drive dossiers into IndexedDB so offline/inspeccion.html always has them
+        for (const d of remoteList) {
+          if (d && d.id) {
+            const normalized = Object.assign({}, d, { id: String(d.id), pendienteSync: false });
+            state.remoteDossiersById.set(normalized.id, normalized);
+            await idbPutInspeccion(normalized);
+          }
+        }
+
+        state.localInspecciones = await idbGetAll();
         state.driveInspecciones = remoteList.map(d => ({
           ID_Inspeccion: d.id,
           Consecutivo: d.general?.consecutivo || d.id,
@@ -248,10 +390,12 @@
         localStorage.setItem(LS_DRIVE_INDEX, JSON.stringify(state.driveInspecciones));
         renderInspectorFilter();
         renderListaInspecciones();
-        pill.textContent = "Drive OK ✓"; pill.className = "badge b-ok";
+        pill.textContent = "Drive OK ✓";
+        pill.className = "badge b-ok";
         if (!silent) toast("Expedientes sincronizados con Google Drive ✓");
       } catch (e) {
-        pill.textContent = "Offline"; pill.className = "badge b-warn";
+        pill.textContent = "Offline";
+        pill.className = "badge b-warn";
         if (!silent) toast("Error cargando Drive: " + e.message, 4500);
       }
     }

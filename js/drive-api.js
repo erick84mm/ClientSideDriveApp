@@ -176,6 +176,16 @@ window.UvieDrive = {
     }
   },
 
+  async readDossierById(driveFileId) {
+    if (!driveFileId) return null;
+    const res = await driveFetch(FILES_API + '/' + driveFileId + '?alt=media');
+    const obj = await res.json();
+    if (obj && typeof obj === 'object') {
+      obj.driveFileId = driveFileId;
+    }
+    return obj;
+  },
+
   async listDossiers() {
     const folderId = this.getTargetFolderId('Expedientes');
     if (!folderId) return [];
