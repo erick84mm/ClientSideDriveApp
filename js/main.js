@@ -84,6 +84,8 @@ window.onload = async function () {
       }
     } else if (tokenClient) {
       tokenClient.requestAccessToken({ prompt: '' });
+    } else if (statusEl) {
+      statusEl.textContent = 'Cargando servicios de Google, intenta de nuevo en un segundo...';
     }
   }
 
