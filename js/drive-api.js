@@ -68,6 +68,18 @@ const DriveAPI = {
     return Array.isArray(data.files) ? data.files : [];
   },
 
+  async listFiles(folderId) {
+    const query = "'" + folderId + "' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false";
+    const res = await driveFetch(FILES_API + '?q=' + encodeURIComponent(query) + '&fields=files(id,name,mimeType,modifiedTime)&orderBy=name');
+    const data = await res.json();
+    return Array.isArray(data.files) ? data.files : [];
+  },
+
+  async getFileText(fileId) {
+    const res = await driveFetch(FILES_API + '/' + fileId + '?alt=media');
+    return await res.text();
+  },
+
   async createFolder(name, description, parentId) {
     const metadata = { name: name, description: description, mimeType: 'application/vnd.google-apps.folder' };
     if (parentId) {
@@ -127,9 +139,9 @@ const DriveAPI = {
 window.UvieDrive = {
   getTargetFolderId(folderName) {
     if (!DriveManager || !DriveManager.rootFolderId) return null;
-    if (folderName && folderName.toLowerCase() === 'expedientes') {
-      const exp = (workspaceFolders || []).find(f => f.name.toLowerCase() === 'expedientes');
-      return exp ? exp.id : DriveManager.rootFolderId;
+    if (folderName) {
+      const target = (workspaceFolders || []).find(f => f.name.toLowerCase() === folderName.toLowerCase());
+      if (target) return target.id;
     }
     return DriveManager.rootFolderId;
   },
