@@ -19,7 +19,7 @@
     .btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
     .btn-ok { background:var(--ok); color:#fff; border-color:var(--ok); }
     .btn-bad { background:var(--bad); color:#fff; border-color:var(--bad); }
-    .btn-warn { background:#ca8a04; color:#fff; border-color:#ca8a04; }
+    .btn-warn { background:#ca8a04; color:#fff; border-color:var(--ca8a04); }
     .btn-sm { padding:5px 9px; font-size:12px; }
     .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; }
     .b-ok { background:#dcfce7; color:var(--ok); }
@@ -343,14 +343,23 @@
     }
 
     function exportarCsvLocal() {
+      if (!template.secciones || template.secciones.length === 0) {
+        return toast("No hay ítems cargados para exportar.");
+      }
       const csv = seccionesToCsv(template.secciones);
       const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = "plantillas.csv";
+      a.style.display = "none";
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 200);
+      toast("Descargando plantillas.csv...");
     }
 
     function importarCsvLocal(input) {
