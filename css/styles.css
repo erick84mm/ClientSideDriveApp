@@ -17,13 +17,12 @@ body.workspace-active #landing-experience {
   display: none;
 }
 
-/* Full-Page Vertical Scroll Snap Container */
+/* Smooth Vertical Scroll Snap Container */
 .snap-container {
   height: 100dvh;
   width: 100%;
   overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  scroll-snap-type: y proximity;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -31,7 +30,6 @@ body.workspace-active #landing-experience {
   min-height: 100dvh;
   width: 100%;
   scroll-snap-align: start;
-  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -40,7 +38,7 @@ body.workspace-active #landing-experience {
   position: relative;
 }
 
-/* Fixed Top Logo Bar */
+/* Fixed Top Logo Bar (Lightweight solid translucent background for smooth mobile scrolling) */
 .verify-navbar {
   position: fixed;
   top: 0;
@@ -48,9 +46,7 @@ body.workspace-active #landing-experience {
   right: 0;
   height: calc(60px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 1.5rem 0;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.97);
   border-bottom: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
@@ -85,6 +81,12 @@ body.workspace-active #landing-experience {
   letter-spacing: -0.02em;
 }
 
+.verify-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .verify-nav-links {
   display: flex;
   align-items: center;
@@ -103,12 +105,7 @@ body.workspace-active #landing-experience {
   color: #2563eb;
 }
 
-.verify-nav-right {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
+/* EN / ES Language Switcher */
 .lang-switcher {
   display: inline-flex;
   align-items: center;
@@ -141,8 +138,7 @@ body.workspace-active #landing-experience {
   padding: 0.2rem 0.45rem;
 }
 
-
-/* Section 1: Centered Login & Sign-Up Box */
+/* Section 1: Centered Google Login Box */
 .login-hero-section {
   background: radial-gradient(circle at top, #eff6ff 0%, #f8fafc 65%);
 }
@@ -155,45 +151,11 @@ body.workspace-active #landing-experience {
   border-radius: 16px;
   padding: 1.75rem;
   box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.08);
+  transition: max-width 0.2s ease;
 }
 
 body.has-folders .auth-card {
   max-width: 780px;
-}
-
-body.has-folders #folder-grid {
-  margin-top: 1.25rem;
-  text-align: left;
-  max-height: 52dvh;
-  overflow-y: auto;
-  padding-right: 0.25rem;
-}
-
-
-.auth-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: #f1f5f9;
-  padding: 0.25rem;
-  border-radius: 10px;
-  margin-bottom: 1.25rem;
-}
-
-.auth-tab {
-  border: none;
-  background: transparent;
-  padding: 0.5rem;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #64748b;
-  cursor: pointer;
-}
-
-.auth-tab.active {
-  background: white;
-  color: #0f172a;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .auth-card-header h1 {
@@ -230,69 +192,6 @@ body.has-folders #folder-grid {
 .google-oauth-btn:hover {
   background: #f8fafc;
   border-color: #94a3b8;
-}
-
-.auth-divider {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  margin: 1rem 0;
-  color: #94a3b8;
-  font-size: 0.78rem;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  content: "";
-  flex: 1;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.auth-divider span {
-  padding: 0 0.65rem;
-}
-
-.verify-auth-form .form-group {
-  margin-bottom: 0.85rem;
-}
-
-.verify-auth-form label {
-  display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #334155;
-  margin-bottom: 0.3rem;
-}
-
-.verify-auth-form input {
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 16px;
-  outline: none;
-}
-
-.verify-auth-form input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-.email-submit-btn {
-  width: 100%;
-  min-height: 44px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 10px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  margin-top: 0.25rem;
-}
-
-.email-submit-btn:hover {
-  background: #1d4ed8;
 }
 
 .auth-status-note {
@@ -334,12 +233,19 @@ body.has-folders #folder-grid {
   box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
 }
 
-/* Optional Dashboard Folder Grid (if shown before workspace) */
+/* Dashboard Folder Grid (When returning via breadcrumb root) */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 1rem;
-  margin-top: 1rem;
+}
+
+body.has-folders #folder-grid {
+  margin-top: 1.25rem;
+  text-align: left;
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
 }
 
 .folder-card {
@@ -359,13 +265,13 @@ body.has-folders #folder-grid {
 
 .folder-card h3 {
   margin: 0 0 0.5rem 0;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   color: #1e293b;
 }
 
 .folder-card p {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: #64748b;
   line-height: 1.4;
 }

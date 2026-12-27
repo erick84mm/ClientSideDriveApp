@@ -42,8 +42,12 @@ const DriveManager = {
     }
     const newFolder = await DriveAPI.createFolder(name, description || 'Custom workspace folder.', this.rootFolderId);
     const starterHtml =
-      '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8"><title>' + name + '</title></head>\n' +
-      '<body style="font-family: system-ui, sans-serif; padding: 24px; color: #1e293b;">\n' +
+      '<!DOCTYPE html>\n<html lang="en">\n<head>\n' +
+      '  <meta charset="UTF-8">\n' +
+      '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+      '  <title>' + name + '</title>\n' +
+      '</head>\n' +
+      '<body style="font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 0 auto; padding: 20px 16px; color: #1e293b; line-height: 1.6;">\n' +
       '  <h1>📁 ' + name + '</h1>\n  <p>' + (description || 'Welcome to your new workspace folder.') + '</p>\n' +
       '</body>\n</html>';
 
@@ -55,43 +59,59 @@ const DriveManager = {
   async initWorkspace() {
     const statusEl = document.getElementById('status');
     try {
-      statusEl.textContent = 'Checking for "ontrack" folder in your Google Drive...';
+      if (statusEl) statusEl.textContent = 'Loading workspace...';
       let rootFolder = await DriveAPI.findFolder('ontrack', null);
 
       if (!rootFolder) {
-        statusEl.textContent = 'Creating "ontrack" folder and starter subfolders...';
+        if (statusEl) statusEl.textContent = 'Initializing "ontrack" workspace...';
         rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for VerifyCR', null);
       }
 
       this.rootFolderId = rootFolder.id;
 
-      for (let i = 0; i < SUBFOLDER_CONFIG.length; i++) {
-        const cfg = SUBFOLDER_CONFIG[i];
-        let sub = await DriveAPI.findFolder(cfg.name, rootFolder.id);
-        if (!sub) {
-          statusEl.textContent = 'Creating subfolder "' + cfg.name + '" from template...';
-          sub = await DriveAPI.createFolder(cfg.name, cfg.description, rootFolder.id);
+      // 1. Fetch existing subfolders in a single API request
+      let existingSubfolders = await DriveAPI.listSubfolders(rootFolder.id);
+      const existingNames = new Set(existingSubfolders.map(function (f) {
+        return f.name.toLowerCase();
+      }));
+
+      // 2. Only create starter folders that are actually missing
+      const missingConfigs = SUBFOLDER_CONFIG.filter(function (cfg) {
+        return !existingNames.has(cfg.name.toLowerCase());
+      });
+
+      if (missingConfigs.length > 0) {
+        if (statusEl) statusEl.textContent = 'Creating starter folders...';
+        await Promise.all(missingConfigs.map(async function (cfg) {
+          const sub = await DriveAPI.createFolder(cfg.name, cfg.description, rootFolder.id);
           const templateHtml = await TemplateManager.fetchLocalTemplate(cfg.templatePath);
           await DriveAPI.createFile(sub.id, 'index.html', 'text/html', templateHtml);
-        }
+        }));
+        existingSubfolders = await DriveAPI.listSubfolders(rootFolder.id);
       }
 
-      await this.refreshFolderList();
-
-      await Promise.all(workspaceFolders.map(function (folder) {
-        return TemplateManager.listFolderFiles(folder.id, true);
-      }));
+      workspaceFolders = existingSubfolders;
+      this.renderSubfolderCards(workspaceFolders);
+      this.renderBreadcrumbDropdown();
       this.renderSidebarTree();
 
       document.body.classList.add('has-folders');
-      statusEl.textContent = 'Workspace ready. Select a folder below to open it.';
+      if (statusEl) statusEl.textContent = 'Workspace ready. Select a folder below to open it.';
 
-      // Enter workspace automatically into the first folder after sign-in
+      // 3. Enter the workspace immediately into the first folder
       if (workspaceFolders.length > 0) {
         this.openWorkspaceFolder(workspaceFolders[0], null);
       }
+
+      // 4. Populate sidebar file lists silently in the background
+      const self = this;
+      Promise.all(workspaceFolders.map(function (folder) {
+        return TemplateManager.listFolderFiles(folder.id, false);
+      })).then(function () {
+        self.renderSidebarTree();
+      });
     } catch (err) {
-      statusEl.textContent = 'Error: ' + err.message;
+      if (statusEl) statusEl.textContent = 'Error: ' + err.message;
       console.error(err);
     }
   },

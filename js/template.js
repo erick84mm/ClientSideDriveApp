@@ -166,10 +166,10 @@ const TemplateManager = {
       this.currentRawContent = rawText;
     }
 
-    // Automatically append the 2-level PDF subfolder index when viewing index.html
+    // Use cached PDF hierarchy (forceRefresh = false) for fast folder rendering
     if (file.name.toLowerCase() === 'index.html' && typeof PdfManager !== 'undefined' && this.activeFolderId) {
       try {
-        const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, true);
+        const pdfTree = await PdfManager.scanPdfHierarchy(this.activeFolderId, false);
         const pdfSectionHtml = PdfManager.buildPdfIndexSectionHtml(pdfTree);
         if (pdfSectionHtml) {
           const combinedHtml = rawText.includes('</body>')
@@ -243,6 +243,12 @@ const TemplateManager = {
         renderedHtml +
         '</body></html>';
     }
+
+    viewerFrame.onload = function () {
+      if (window.VerifyLang && viewerFrame.contentWindow) {
+        viewerFrame.contentWindow.postMessage({ type: 'SET_LANG', lang: window.VerifyLang.current() }, '*');
+      }
+    };
 
     viewerFrame.removeAttribute('srcdoc');
     viewerFrame.srcdoc = finalHtml;
