@@ -4,6 +4,45 @@ let tokenClient = null;
 let accessToken = null;
 let silentRefreshTimer = null;
 
+function renderUserProfile(profile) {
+  window.currentGoogleUser = profile || null;
+  const userNameEl = document.getElementById('user-display-name');
+  if (!userNameEl) return;
+
+  if (profile && profile.displayName) {
+    userNameEl.textContent = profile.displayName;
+    userNameEl.title = profile.email || profile.displayName;
+    userNameEl.style.display = 'inline-block';
+  } else {
+    userNameEl.textContent = '';
+    userNameEl.title = '';
+    userNameEl.style.display = 'none';
+  }
+}
+
+async function fetchAndStoreUserProfile() {
+  try {
+    const profile = await DriveAPI.getUserProfile();
+    localStorage.setItem('ontrack_user_profile', JSON.stringify(profile));
+    renderUserProfile(profile);
+  } catch (err) {
+    console.warn('No se pudo obtener el perfil de usuario:', err);
+  }
+}
+
+function loadSavedUserProfile() {
+  try {
+    const raw = localStorage.getItem('ontrack_user_profile');
+    if (!raw) return null;
+    const profile = JSON.parse(raw);
+    renderUserProfile(profile);
+    return profile;
+  } catch (e) {
+    localStorage.removeItem('ontrack_user_profile');
+    return null;
+  }
+}
+
 function saveSessionToken(token, expiresInSeconds) {
   accessToken = token;
   const ttl = (expiresInSeconds ? Number(expiresInSeconds) : 3600) - 120;
@@ -23,6 +62,8 @@ function loadSavedSessionToken() {
   }
   localStorage.removeItem('ontrack_token');
   localStorage.removeItem('ontrack_token_exp');
+  localStorage.removeItem('ontrack_user_profile');
+  renderUserProfile(null);
   return false;
 }
 
@@ -42,6 +83,10 @@ function setConnectionStatus(isConnected) {
     dot.classList.toggle('connected', isConnected);
     dot.classList.toggle('disconnected', !isConnected);
   });
+
+  if (!isConnected) {
+    renderUserProfile(null);
+  }
 
   const label = document.getElementById('auth-label');
   if (label) {
@@ -85,6 +130,7 @@ gisScript.onload = function () {
         const wasConnected = Boolean(accessToken);
         saveSessionToken(tokenResponse.access_token, tokenResponse.expires_in);
         setConnectionStatus(true);
+        await fetchAndStoreUserProfile();
         if (!wasConnected || !DriveManager.rootFolderId) {
           await DriveManager.initWorkspace();
         }
@@ -107,6 +153,10 @@ document.head.appendChild(gisScript);
 window.addEventListener('DOMContentLoaded', async function () {
   if (loadSavedSessionToken()) {
     setConnectionStatus(true);
+    const cachedProfile = loadSavedUserProfile();
+    if (!cachedProfile) {
+      await fetchAndStoreUserProfile();
+    }
     await DriveManager.initWorkspace();
   }
 });

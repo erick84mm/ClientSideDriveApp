@@ -1,8 +1,15 @@
 const CLIENT_ID = ['645990564697-2g3llvjuhd3qmdvi3cnbj6v2e5hgps22', 'apps', 'googleusercontent', 'com'].join('.');
 const GOOGLE_APIS = 'https://' + ['www', 'googleapis', 'com'].join('.');
-const SCOPES = GOOGLE_APIS + '/auth/drive';
+const SCOPES = [
+  GOOGLE_APIS + '/auth/drive',
+  GOOGLE_APIS + '/auth/userinfo.profile',
+  GOOGLE_APIS + '/auth/userinfo.email'
+].join(' ');
 const FILES_API = GOOGLE_APIS + '/drive/v3/files';
 const UPLOAD_API = GOOGLE_APIS + '/upload/drive/v3/files?uploadType=multipart';
+const USERINFO_API = GOOGLE_APIS + '/oauth2/v3/userinfo';
+
+window.currentGoogleUser = null;
 
 async function driveFetch(url, options) {
   const opts = options || {};
@@ -10,8 +17,10 @@ async function driveFetch(url, options) {
   const res = await fetch(url, Object.assign({}, opts, { headers: headers }));
   if (res.status === 401) {
     accessToken = null;
+    window.currentGoogleUser = null;
     localStorage.removeItem('ontrack_token');
     localStorage.removeItem('ontrack_token_exp');
+    localStorage.removeItem('ontrack_user_profile');
     if (typeof setConnectionStatus === 'function') {
       setConnectionStatus(false);
     }
@@ -25,6 +34,23 @@ async function driveFetch(url, options) {
 }
 
 const DriveAPI = {
+  async getUserProfile() {
+    const res = await driveFetch(USERINFO_API);
+    const profile = await res.json();
+    const firstName = (profile.given_name || '').trim();
+    const lastName = (profile.family_name || '').trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(' ') || (profile.name || '').trim();
+    const email = (profile.email || '').trim();
+
+    return {
+      firstName: firstName,
+      lastName: lastName,
+      fullName: fullName,
+      email: email,
+      displayName: fullName || email || ''
+    };
+  },
+
   async findFolder(name, parentId) {
     const parentClause = parentId ? "'" + parentId + "' in parents" : "'root' in parents";
     const query =
@@ -130,7 +156,7 @@ window.UvieDrive = {
     const jsonStr = JSON.stringify(dataObj, null, 2);
     const existing = await this.findFileInFolder(folderId, fileName);
     if (existing) {
-      await DriveAPI.updateFile(existing.id, jsonStr, 'application/json');
+      await DriveAPI.updateFile(existing.id, 'application/json', jsonStr);
       return existing.id;
     } else {
       const created = await DriveAPI.createFile(folderId, fileName, 'application/json', jsonStr);
@@ -160,10 +186,11 @@ window.UvieDrive = {
 
   async logAudit(usuario, rol, accion, objetivoId, detalle) {
     try {
+      const defaultUser = (window.currentGoogleUser && window.currentGoogleUser.displayName) || 'Verificador';
       const logs = await this.readJsonFile('ontrack', 'auditoria.json', []);
       logs.unshift({
         Fecha_Hora: new Date().toLocaleString('es-CR'),
-        Usuario: usuario || 'Verificador',
+        Usuario: usuario || defaultUser,
         Rol: rol || 'Admin',
         Accion: accion,
         Objetivo_ID: objetivoId || '-',
