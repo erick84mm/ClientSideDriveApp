@@ -67,6 +67,11 @@
     const LS_TPL = "uvie_tpl_v1";
     let tpl = JSON.parse(localStorage.getItem(LS_TPL) || '{"versiones":{"R01":"05","R02":"02","R03":"02"},"logoDataUrl":"","logoEcaDataUrl":"","secciones":[]}');
 
+    function getActiveActorName() {
+      const googleUser = window.parent?.currentGoogleUser;
+      return (googleUser && googleUser.displayName) || "Admin";
+    }
+
     function toast(msg, ms = 3200) {
       const el = document.getElementById("toast");
       el.textContent = msg; el.style.display = "block";
@@ -113,7 +118,7 @@
           logoDataUrl: tpl.logoDataUrl || "",
           logoEcaDataUrl: tpl.logoEcaDataUrl || ""
         });
-        await bridge.logAudit("Admin", "Admin", "ACTUALIZAR_LOGOS", "logos.json", "Actualización de logos institucionales PDF");
+        await bridge.logAudit(getActiveActorName(), "Admin", "ACTUALIZAR_LOGOS", "logos.json", "Actualización de logos institucionales PDF");
         badge.textContent = "Sincronizado en Drive ✓";
         badge.className = "badge b-ok";
       } catch (e) {
