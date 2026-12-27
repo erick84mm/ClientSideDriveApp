@@ -37,12 +37,6 @@ function scheduleSilentRefresh(delayMs) {
   }, delayMs);
 }
 
-function getDisconnectedAuthLabel() {
-  const activeTab = document.querySelector('.auth-tab.active');
-  const isSignUp = activeTab && activeTab.dataset.authMode === 'signup';
-  return isSignUp ? 'Sign up with Google' : 'Sign in with Google';
-}
-
 function setConnectionStatus(isConnected) {
   document.querySelectorAll('.status-dot').forEach(function (dot) {
     dot.classList.toggle('connected', isConnected);
@@ -51,7 +45,7 @@ function setConnectionStatus(isConnected) {
 
   const label = document.getElementById('auth-label');
   if (label) {
-    label.textContent = isConnected ? 'Connected' : getDisconnectedAuthLabel();
+    label.textContent = isConnected ? 'Connected' : 'Sign in with Google';
   }
 
   const titleText = isConnected
@@ -109,7 +103,6 @@ document.head.appendChild(gisScript);
 
 // Restore active session immediately on page refresh if token is still valid
 window.addEventListener('DOMContentLoaded', async function () {
-  // Keep sidebar collapsed by default on mobile viewports
   if (window.innerWidth <= 768 && sidebarEl) {
     sidebarEl.classList.add('collapsed');
     document.body.classList.add('sidebar-is-collapsed');

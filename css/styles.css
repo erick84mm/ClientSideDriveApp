@@ -118,6 +118,19 @@ body.workspace-active #landing-experience {
   box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.08);
 }
 
+body.has-folders .auth-card {
+  max-width: 780px;
+}
+
+body.has-folders #folder-grid {
+  margin-top: 1.25rem;
+  text-align: left;
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

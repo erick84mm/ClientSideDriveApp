@@ -29,20 +29,16 @@
       </nav>
     </header>
 
-    <!-- SECTION 1: Centered Google Login & Sign-Up Box -->
+    <!-- SECTION 1: Centered Google Login Box -->
     <section id="section-login" class="snap-section login-hero-section">
       <div class="auth-card">
         <div class="auth-card-header">
-          <div class="auth-tabs" role="tablist">
-            <button type="button" class="auth-tab active" data-auth-mode="signin" role="tab" aria-selected="true">Sign In</button>
-            <button type="button" class="auth-tab" data-auth-mode="signup" role="tab" aria-selected="false">Sign Up</button>
-          </div>
-          <h1 id="auth-card-title">Welcome back to VerifyCR</h1>
+          <h1 id="auth-card-title">Welcome to VerifyCR</h1>
           <p id="auth-card-subtitle">Access your private client-side workspace powered by Google Drive.</p>
         </div>
 
         <!-- Primary Google OAuth Action (Wired to existing #auth-btn) -->
-        <button id="auth-btn" class="auth-btn google-oauth-btn" type="button" title="Continue with Google">
+        <button id="auth-btn" class="auth-btn google-oauth-btn" type="button" title="Sign in with Google">
           <span class="status-dot disconnected" aria-hidden="true"></span>
           <svg class="google-g-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
@@ -74,7 +70,7 @@
           VerifyCR combines client-side speed with your own Google Drive storage—keeping sensitive records, compliance logs, and structured notes completely under your ownership.
         </p>
         <div class="banner-cta-row">
-          <a href="#section-login" class="cta-primary">Get Started Free</a>
+          <a href="#section-login" class="cta-primary">Sign In Now</a>
           <a href="#section-use-cases" class="cta-secondary">Explore Use Cases</a>
         </div>
       </div>
@@ -332,34 +328,11 @@
   <script src="js/modals.js"></script>
   <script src="js/main.js"></script>
 
-  <!-- Landing Page Interactions (Google Sign In / Sign Up Toggle & Mobile Sidebar Backdrop) -->
+  <!-- Landing Page Interactions (Mobile Sidebar Backdrop & Contact Form) -->
   <script>
     // Mobile sidebar backdrop close
     document.getElementById('sidebar-backdrop')?.addEventListener('click', () => {
       document.getElementById('sidebar-close-btn')?.click();
-    });
-
-    // Sign In vs Sign Up tab toggle (Google-only copy)
-    document.querySelectorAll('.auth-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.auth-tab').forEach(t => {
-          t.classList.remove('active');
-          t.setAttribute('aria-selected', 'false');
-        });
-        tab.classList.add('active');
-        tab.setAttribute('aria-selected', 'true');
-
-        const isSignUp = tab.dataset.authMode === 'signup';
-        document.getElementById('auth-card-title').textContent = isSignUp
-          ? 'Create your VerifyCR workspace'
-          : 'Welcome back to VerifyCR';
-        document.getElementById('auth-card-subtitle').textContent = isSignUp
-          ? 'Initialize your private client-side workspace using your authorized Google account.'
-          : 'Access your private client-side workspace powered by Google Drive.';
-        document.getElementById('auth-label').textContent = isSignUp
-          ? 'Sign up with Google'
-          : 'Sign in with Google';
-      });
     });
 
     // Template Contact Form feedback

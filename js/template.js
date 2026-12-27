@@ -98,8 +98,9 @@ const TemplateManager = {
         } else {
           viewerFrame.removeAttribute('srcdoc');
           viewerFrame.srcdoc =
-            '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#475569;">' +
-            '<h2>Empty Folder</h2><p>Click <strong>+ New</strong> in the top bar to create your first <code>.md</code> or <code>.html</code> file.</p>' +
+            '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
+            '<body style="font-family:system-ui,-apple-system,sans-serif;padding:20px 16px;color:#475569;">' +
+            '<h2>Empty Folder</h2><p>Tap <strong>+ New</strong> in the top bar to create your first <code>.md</code> or <code>.html</code> file.</p>' +
             '</body></html>';
         }
         return;
@@ -121,7 +122,8 @@ const TemplateManager = {
     } catch (err) {
       viewerFrame.removeAttribute('srcdoc');
       viewerFrame.srcdoc =
-        '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#b91c1c;">' +
+        '<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>' +
+        '<body style="font-family:system-ui,-apple-system,sans-serif;padding:20px 16px;color:#b91c1c;">' +
         '<h3>Error loading folder</h3><p>' + err.message + '</p></body></html>';
       console.error(err);
     }
@@ -223,12 +225,19 @@ const TemplateManager = {
         : '<pre>' + rawText.replace(/</g, '&lt;') + '</pre>';
 
       finalHtml =
-        '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' +
-        'body{font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#1e293b;max-width:800px;margin:0 auto;padding:28px 24px;background:#ffffff;}' +
+        '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+        '<style>' +
+        '*{box-sizing:border-box;}' +
+        'body{font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#1e293b;max-width:800px;margin:0 auto;padding:20px 16px;background:#ffffff;word-wrap:break-word;}' +
+        '@media(min-width:768px){body{padding:28px 24px;}}' +
         'h1,h2,h3{color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:0.3em;}' +
+        'img,video,iframe{max-width:100%;height:auto;}' +
+        'table{display:block;width:100%;overflow-x:auto;border-collapse:collapse;}' +
+        'th,td{border:1px solid #cbd5e1;padding:0.45rem 0.65rem;text-align:left;}' +
         'code{background:#f1f5f9;padding:0.2em 0.4em;border-radius:4px;font-size:0.9em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}' +
-        'pre{background:#0d1117;color:#c9d1d9;padding:1rem;border-radius:8px;overflow-x:auto;}' +
-        'pre code{background:none;padding:0;color:inherit;font-size:0.88em;}' +
+        'pre{background:#0d1117;color:#c9d1d9;padding:0.9rem;border-radius:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;}' +
+        'pre code{background:none;padding:0;color:inherit;font-size:0.86em;}' +
         'blockquote{border-left:4px solid #2563eb;margin:1rem 0;padding:0.5rem 1rem;background:#eff6ff;color:#1e3a8a;}' +
         '</style></head><body>' +
         renderedHtml +

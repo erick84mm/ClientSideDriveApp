@@ -60,7 +60,7 @@ const DriveManager = {
 
       if (!rootFolder) {
         statusEl.textContent = 'Creating "ontrack" folder and starter subfolders...';
-        rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for OnTrack', null);
+        rootFolder = await DriveAPI.createFolder('ontrack', 'Root workspace for VerifyCR', null);
       }
 
       this.rootFolderId = rootFolder.id;
@@ -83,7 +83,13 @@ const DriveManager = {
       }));
       this.renderSidebarTree();
 
-      statusEl.textContent = 'Workspace ready. Found ' + workspaceFolders.length + ' subfolders inside "ontrack". Click a folder to open it.';
+      document.body.classList.add('has-folders');
+      statusEl.textContent = 'Workspace ready. Select a folder below to open it.';
+
+      // Enter workspace automatically into the first folder after sign-in
+      if (workspaceFolders.length > 0) {
+        this.openWorkspaceFolder(workspaceFolders[0], null);
+      }
     } catch (err) {
       statusEl.textContent = 'Error: ' + err.message;
       console.error(err);
@@ -100,6 +106,16 @@ const DriveManager = {
   openWorkspaceFolder(folder, specificFileId) {
     const self = this;
     document.body.classList.add('workspace-active');
+
+    // Auto-close slide-over sidebar on mobile viewports when opening a folder or file
+    if (window.innerWidth <= 768) {
+      const sidebarEl = document.getElementById('sidebar');
+      if (sidebarEl && !sidebarEl.classList.contains('collapsed')) {
+        sidebarEl.classList.add('collapsed');
+        document.body.classList.add('sidebar-is-collapsed');
+      }
+    }
+
     TemplateManager.openSubfolder(folder, this.getFallbackPath(folder.name), specificFileId, false).then(function () {
       self.renderBreadcrumbDropdown();
       self.renderSidebarTree();
@@ -131,7 +147,7 @@ const DriveManager = {
 
       const metaEl = document.createElement('div');
       metaEl.className = 'meta';
-      metaEl.textContent = 'Click to open folder →';
+      metaEl.textContent = 'Tap to open folder →';
 
       card.appendChild(titleEl);
       card.appendChild(descEl);
